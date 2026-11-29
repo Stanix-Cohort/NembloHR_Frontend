@@ -119,6 +119,8 @@ function unwrapAttendanceRecord(payload) {
 
 function getClockInTimestamp(record) {
   return (
+    record?.checkInAt ||
+    record?.clockInAt ||
     record?.clockIn ||
     record?.clockInTime ||
     record?.checkIn ||
@@ -129,6 +131,8 @@ function getClockInTimestamp(record) {
 
 function getClockOutTimestamp(record) {
   return (
+    record?.checkOutAt ||
+    record?.clockOutAt ||
     record?.clockOut ||
     record?.clockOutTime ||
     record?.checkOut ||

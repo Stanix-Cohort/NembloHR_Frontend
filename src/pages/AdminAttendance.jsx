@@ -39,6 +39,36 @@ function formatHeaderDate(date = new Date()) {
   return `${weekday}, ${day} ${month} ${year}`;
 }
 
+function formatDisplayDate(isoDate = "") {
+  const match = isoDate.trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) return "";
+  return `${match[3]}/${match[2]}/${match[1]}`;
+}
+
+function getCheckInTimestamp(record) {
+  return (
+    record?.checkInAt ||
+    record?.clockInAt ||
+    record?.clockIn ||
+    record?.clockInTime ||
+    record?.checkIn ||
+    record?.checkInTime ||
+    null
+  );
+}
+
+function getCheckOutTimestamp(record) {
+  return (
+    record?.checkOutAt ||
+    record?.clockOutAt ||
+    record?.clockOut ||
+    record?.clockOutTime ||
+    record?.checkOut ||
+    record?.checkOutTime ||
+    null
+  );
+}
+
 function getEmployeeDisplayName(emp) {
   if (!emp) return "";
   return (
@@ -47,6 +77,44 @@ function getEmployeeDisplayName(emp) {
     emp.workEmail ||
     emp.username ||
     ""
+  );
+}
+
+function DateRangeInput({ id, value, onChange, ariaLabel }) {
+  const displayValue = formatDisplayDate(value);
+
+  return (
+    <div className="relative flex-1 sm:w-[136px] h-[38px] bg-white border border-[#CBD5E1] rounded-[8px] px-2.5 flex items-center justify-between gap-2 focus-within:ring-2 focus-within:ring-[#1E3247]/20 focus-within:border-[#1E3247]">
+      <span
+        className={`text-[13px] truncate ${
+          displayValue ? "text-[#0F172A]" : "text-[#64748B]"
+        }`}
+      >
+        {displayValue || "DD/MM/YYYY"}
+      </span>
+
+      <CalendarDays
+        className="w-4 h-4 text-[#475569] shrink-0 pointer-events-none"
+        strokeWidth={1.75}
+        aria-hidden="true"
+      />
+
+      <input
+        id={id}
+        type="date"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        onClick={(e) => {
+          try {
+            e.currentTarget.showPicker?.();
+          } catch {
+            // Native tap opens picker on iOS Safari
+          }
+        }}
+        aria-label={ariaLabel}
+        className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+      />
+    </div>
   );
 }
 
@@ -417,19 +485,13 @@ function AdminAttendance() {
     });
   }, [records, employeeId, departmentId]);
 
-  const presentCount = filteredRecords.filter((rec) => {
-    const clockOut =
-      rec.clockOut || rec.clockOutTime || rec.checkOut || rec.checkOutTime;
-    return Boolean(clockOut);
-  }).length;
+  const presentCount = filteredRecords.filter((rec) =>
+    Boolean(getCheckOutTimestamp(rec)),
+  ).length;
 
-  const missingClockOutCount = filteredRecords.filter((rec) => {
-    const clockIn =
-      rec.clockIn || rec.clockInTime || rec.checkIn || rec.checkInTime;
-    const clockOut =
-      rec.clockOut || rec.clockOutTime || rec.checkOut || rec.checkOutTime;
-    return Boolean(clockIn && !clockOut);
-  }).length;
+  const missingClockOutCount = filteredRecords.filter((rec) =>
+    Boolean(getCheckInTimestamp(rec) && !getCheckOutTimestamp(rec)),
+  ).length;
 
   const hasActiveFilters = Boolean(
     employeeId || departmentId || startDate || endDate,
@@ -445,9 +507,13 @@ function AdminAttendance() {
   };
 
   const handleOpenQuickDatePicker = () => {
-    if (quickDatePickerRef.current?.showPicker) {
-      quickDatePickerRef.current.showPicker();
-    } else {
+    try {
+      if (quickDatePickerRef.current?.showPicker) {
+        quickDatePickerRef.current.showPicker();
+      } else {
+        quickDatePickerRef.current?.click();
+      }
+    } catch {
       quickDatePickerRef.current?.click();
     }
   };
@@ -545,7 +611,7 @@ function AdminAttendance() {
                     setEndDate(picked);
                     setCurrentPage(1);
                   }}
-                  className="absolute right-0 bottom-0 w-6 h-6 opacity-0 pointer-events-none"
+                  className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                 />
 
                 <button
@@ -672,31 +738,29 @@ function AdminAttendance() {
                   >
                     Date range
                   </label>
-                  <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
-                    <input
+                  <div className="flex items-center gap-2">
+                    <DateRangeInput
                       id="attendance-start-date"
-                      type="date"
                       value={startDate}
-                      onChange={(e) => {
-                        setStartDate(e.target.value);
+                      onChange={(val) => {
+                        setStartDate(val);
                         setCurrentPage(1);
                       }}
-                      aria-label="Start date"
-                      className="flex-1 sm:w-[136px] h-[38px] bg-white border border-[#CBD5E1] rounded-[8px] px-2.5 text-[13px] text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#1E3247]/20 focus:border-[#1E3247]"
+                      ariaLabel="Start date"
                     />
 
-                    <span className="text-[12px] text-[#64748B]">to</span>
+                    <span className="text-[12px] text-[#64748B] shrink-0">
+                      to
+                    </span>
 
-                    <input
+                    <DateRangeInput
                       id="attendance-end-date"
-                      type="date"
                       value={endDate}
-                      onChange={(e) => {
-                        setEndDate(e.target.value);
+                      onChange={(val) => {
+                        setEndDate(val);
                         setCurrentPage(1);
                       }}
-                      aria-label="End date"
-                      className="flex-1 sm:w-[136px] h-[38px] bg-white border border-[#CBD5E1] rounded-[8px] px-2.5 text-[13px] text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#1E3247]/20 focus:border-[#1E3247]"
+                      ariaLabel="End date"
                     />
                   </div>
                 </div>

@@ -71,6 +71,8 @@ function buildPageNumbers(currentPage, totalPages) {
 }
 
 function getAttendanceFields(record) {
+
+  
   const employeeName =
     record.employee?.fullName ||
     record.employeeName ||
@@ -81,9 +83,16 @@ function getAttendanceFields(record) {
     record.department?.name ||
     record.departmentName ||
     "—";
-  const clockInTs =
-    record.clockIn || record.clockInTime || record.checkIn || record.checkInTime;
+ const clockInTs =
+    record.checkInAt ||
+    record.clockInAt ||
+    record.clockIn ||
+    record.clockInTime ||
+    record.checkIn ||
+    record.checkInTime;
   const clockOutTs =
+    record.checkOutAt ||
+    record.clockOutAt ||
     record.clockOut ||
     record.clockOutTime ||
     record.checkOut ||

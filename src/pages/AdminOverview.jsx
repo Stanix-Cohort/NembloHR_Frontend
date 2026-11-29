@@ -55,6 +55,30 @@ function formatTime(dateString) {
   }).format(parsed);
 }
 
+function getCheckInTimestamp(record) {
+  return (
+    record?.checkInAt ||
+    record?.clockInAt ||
+    record?.clockIn ||
+    record?.clockInTime ||
+    record?.checkIn ||
+    record?.checkInTime ||
+    null
+  );
+}
+
+function getCheckOutTimestamp(record) {
+  return (
+    record?.checkOutAt ||
+    record?.clockOutAt ||
+    record?.clockOut ||
+    record?.clockOutTime ||
+    record?.checkOut ||
+    record?.checkOutTime ||
+    null
+  );
+}
+
 function getInitials(name = "") {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return "?";
@@ -122,12 +146,7 @@ function AdminOverview() {
 
         const todayCount = list.filter((rec) => {
           const ts =
-            rec.date ||
-            rec.clockIn ||
-            rec.clockInTime ||
-            rec.checkIn ||
-            rec.checkInTime ||
-            rec.createdAt;
+            rec.date || getCheckInTimestamp(rec) || rec.createdAt;
           return isSameLocalDay(ts, todayIso);
         }).length;
 
@@ -135,21 +154,11 @@ function AdminOverview() {
           .sort((a, b) => {
             const tsA =
               new Date(
-                a.clockIn ||
-                  a.clockInTime ||
-                  a.checkIn ||
-                  a.date ||
-                  a.createdAt ||
-                  0,
+                getCheckInTimestamp(a) || a.date || a.createdAt || 0,
               ).getTime() || 0;
             const tsB =
               new Date(
-                b.clockIn ||
-                  b.clockInTime ||
-                  b.checkIn ||
-                  b.date ||
-                  b.createdAt ||
-                  0,
+                getCheckInTimestamp(b) || b.date || b.createdAt || 0,
               ).getTime() || 0;
             return tsB - tsA;
           })
@@ -351,16 +360,8 @@ function AdminOverview() {
                         record.employeeName ||
                         record.user?.fullName ||
                         "—";
-                      const clockInTs =
-                        record.clockIn ||
-                        record.clockInTime ||
-                        record.checkIn ||
-                        record.checkInTime;
-                      const clockOutTs =
-                        record.clockOut ||
-                        record.clockOutTime ||
-                        record.checkOut ||
-                        record.checkOutTime;
+                      const clockInTs = getCheckInTimestamp(record);
+                      const clockOutTs = getCheckOutTimestamp(record);
                       const isMissingClockOut = Boolean(
                         clockInTs && !clockOutTs,
                       );
