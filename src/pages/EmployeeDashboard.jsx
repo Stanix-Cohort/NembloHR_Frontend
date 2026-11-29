@@ -28,6 +28,7 @@ import {
 } from "../services/attendanceService";
 import { getMyAssets } from "../services/assetService";
 import { getApiErrorMessage } from "../utils/apiError";
+import assignedAssetsIcon from "../assets/icon-dashboard-assigned-assets.png";
 
 function formatHeaderDate(date = new Date()) {
   const weekday = new Intl.DateTimeFormat("en-US", {
@@ -187,9 +188,11 @@ function ActivityIcon({ type }) {
 
   if (type === "asset") {
     return (
-      <div className="w-9 h-9 rounded-full bg-[#E0F2FE] text-[#0284C7] flex items-center justify-center shrink-0">
-        <Box className="w-4 h-4" strokeWidth={1.8} aria-hidden="true" />
-      </div>
+      <img
+        src={assignedAssetsIcon}
+        alt="Asset activity icon"
+        className="w-9 h-9 rounded-full object-contain shrink-0 select-none"
+      />
     );
   }
 

@@ -18,6 +18,7 @@ import EditAsset from "./pages/EditAsset";
 import AdminOverview from "./pages/AdminOverview";
 import EmployeeDashboard from "./pages/EmployeeDashboard";
 import EmployeeAssetFeedback from "./pages/EmployeeAssetFeedback";
+import EmployeeAttendance from "./pages/EmployeeAttendance";
 
 function App() {
   return (
@@ -68,7 +69,7 @@ function App() {
           <Route
             path="/employee/attendance"
             element={
-              <EmployeePortal
+              <EmployeeAttendance
                 activeRoute="attendance"
                 sectionLabel="Attendance"
                 pageTitle="Attendance"
