@@ -19,6 +19,7 @@ import AdminOverview from "./pages/AdminOverview";
 import EmployeeDashboard from "./pages/EmployeeDashboard";
 import EmployeeAssetFeedback from "./pages/EmployeeAssetFeedback";
 import EmployeeAttendance from "./pages/EmployeeAttendance";
+import AdminAttendance from "./pages/AdminAttendance";
 
 function App() {
   return (
@@ -33,6 +34,7 @@ function App() {
         <Route path="/admin/employees" element={<AdminDashboard />} />
         <Route path="/admin/employees/new" element={<CreateEmployee />} />
         <Route path="/admin/employees/:id/edit" element={<EditEmployee />} />
+        <Route path="/admin/attendance" element={<AdminAttendance />} />
         <Route path="/admin/assets" element={<AdminAssets />} />
         <Route path="/admin/assets/new" element={<CreateAsset />} />
         <Route path="/admin/assets/:id" element={<AssetDetails />} />

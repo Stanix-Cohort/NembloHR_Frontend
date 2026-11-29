@@ -463,7 +463,7 @@ function AssignAsset() {
   };
 
   const handleSidebarNavigate = (item) => {
-    if (item.id === "dashboard" || item.id === "employees" || item.id === "assets") {
+    if (item.id === "dashboard" || item.id === "employees" || item.id === "attendance" || item.id === "assets") {
       navigate(item.path);
     }
   };

@@ -29,3 +29,24 @@ export async function getMyAttendanceHistory(params = {}) {
     []
   );
 }
+
+export async function getAttendanceLogs(params = {}) {
+  const cleanParams = Object.fromEntries(
+    Object.entries(params).filter(
+      ([, value]) => value !== undefined && value !== null && value !== "",
+    ),
+  );
+
+  const response = await apiClient.get("/attendance", { params: cleanParams });
+  const payload = response.data?.data ?? response.data;
+
+  if (Array.isArray(payload)) return payload;
+
+  return (
+    payload?.records ??
+    payload?.attendance ??
+    payload?.logs ??
+    payload?.items ??
+    []
+  );
+}

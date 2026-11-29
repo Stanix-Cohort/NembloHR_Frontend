@@ -9,7 +9,7 @@ export const EMPLOYEE_NAV_ITEMS = [
   },
   {
     id: "attendance",
-    label: "Attendance",
+    label: "My Attendance",
     path: "/employee/attendance",
     Icon: CalendarDays,
   },

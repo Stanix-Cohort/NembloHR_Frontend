@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowRight, CalendarDays, Plane } from "lucide-react";
+import { AlertCircle, ArrowRight, CalendarDays, Plane } from "lucide-react";
 
 import Sidebar from "../layouts/Sidebar";
 import DashboardHeader from "../layouts/DashboardHeader";
 import { useAuth } from "../context/auth-context";
 import { getEmployees } from "../services/employeeService";
 import { getAssets } from "../services/assetService";
+import { getAttendanceLogs } from "../services/attendanceService";
 
 import totalEmployeesIcon from "../assets/icon-total-employees.png";
 import presentTodayIcon from "../assets/icon-present-today.png";
@@ -28,6 +29,39 @@ function formatHeaderDate(date = new Date()) {
   return `${weekday}, ${day} ${month} ${year}`;
 }
 
+function getLocalIsoDate(date = new Date()) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function isSameLocalDay(dateString, todayIso) {
+  if (!dateString) return false;
+  if (String(dateString).startsWith(todayIso)) return true;
+  const parsed = new Date(dateString);
+  if (Number.isNaN(parsed.getTime())) return false;
+  return getLocalIsoDate(parsed) === todayIso;
+}
+
+function formatTime(dateString) {
+  if (!dateString) return "";
+  const parsed = new Date(dateString);
+  if (Number.isNaN(parsed.getTime())) return "";
+
+  return new Intl.DateTimeFormat("en-US", {
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(parsed);
+}
+
+function getInitials(name = "") {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "?";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
 function getFirstName(user) {
   const raw = user?.fullName || user?.username || "Admin";
   const first = raw.trim().split(/[\s@]+/)[0];
@@ -41,7 +75,9 @@ function AdminOverview() {
 
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [totalEmployees, setTotalEmployees] = useState(0);
+  const [presentToday, setPresentToday] = useState(0);
   const [assignedAssets, setAssignedAssets] = useState(0);
+  const [recentAttendance, setRecentAttendance] = useState([]);
 
   useEffect(() => {
     let isMounted = true;
@@ -49,7 +85,8 @@ function AdminOverview() {
     Promise.allSettled([
       getEmployees({ page: 1, limit: 100 }),
       getAssets(),
-    ]).then(([empResult, assetResult]) => {
+      getAttendanceLogs(),
+    ]).then(([empResult, assetResult, attendanceResult]) => {
       if (!isMounted) return;
 
       if (empResult.status === "fulfilled" && empResult.value) {
@@ -75,6 +112,52 @@ function AdminOverview() {
         ).length;
         setAssignedAssets(assignedCount);
       }
+
+      if (
+        attendanceResult.status === "fulfilled" &&
+        Array.isArray(attendanceResult.value)
+      ) {
+        const list = attendanceResult.value;
+        const todayIso = getLocalIsoDate();
+
+        const todayCount = list.filter((rec) => {
+          const ts =
+            rec.date ||
+            rec.clockIn ||
+            rec.clockInTime ||
+            rec.checkIn ||
+            rec.checkInTime ||
+            rec.createdAt;
+          return isSameLocalDay(ts, todayIso);
+        }).length;
+
+        const sorted = [...list]
+          .sort((a, b) => {
+            const tsA =
+              new Date(
+                a.clockIn ||
+                  a.clockInTime ||
+                  a.checkIn ||
+                  a.date ||
+                  a.createdAt ||
+                  0,
+              ).getTime() || 0;
+            const tsB =
+              new Date(
+                b.clockIn ||
+                  b.clockInTime ||
+                  b.checkIn ||
+                  b.date ||
+                  b.createdAt ||
+                  0,
+              ).getTime() || 0;
+            return tsB - tsA;
+          })
+          .slice(0, 5);
+
+        setPresentToday(todayCount);
+        setRecentAttendance(sorted);
+      }
     });
 
     return () => {
@@ -94,6 +177,7 @@ function AdminOverview() {
     if (
       item.id === "dashboard" ||
       item.id === "employees" ||
+      item.id === "attendance" ||
       item.id === "assets"
     ) {
       navigate(item.path);
@@ -113,11 +197,11 @@ function AdminOverview() {
     {
       id: "present-today",
       label: "Present Today",
-      value: 0,
+      value: presentToday,
       iconSrc: presentTodayIcon,
       iconAlt: "Present today icon",
       actionLabel: "View Attendance",
-      onAction: null,
+      onAction: () => navigate("/admin/attendance"),
     },
     {
       id: "pending-leave",
@@ -251,6 +335,7 @@ function AdminOverview() {
 
                   <button
                     type="button"
+                    onClick={() => navigate("/admin/attendance")}
                     className="inline-flex items-center gap-1 text-[12px] font-medium text-[#0F766E] hover:text-[#115E59] shrink-0 cursor-pointer focus:outline-none focus-visible:underline"
                   >
                     <span>View All</span>
@@ -258,18 +343,79 @@ function AdminOverview() {
                   </button>
                 </div>
 
-                <div className="flex-1 px-6 py-16 flex flex-col items-center justify-center text-center min-h-[280px]">
-                  <div className="w-12 h-12 rounded-full bg-[#DCE1E7] flex items-center justify-center text-[#1E3247]">
-                    <CalendarDays
-                      className="w-5 h-5"
-                      strokeWidth={1.6}
-                      aria-hidden="true"
-                    />
+                {recentAttendance.length > 0 ? (
+                  <div className="divide-y divide-[#E2E8F0]">
+                    {recentAttendance.map((record, index) => {
+                      const empName =
+                        record.employee?.fullName ||
+                        record.employeeName ||
+                        record.user?.fullName ||
+                        "—";
+                      const clockInTs =
+                        record.clockIn ||
+                        record.clockInTime ||
+                        record.checkIn ||
+                        record.checkInTime;
+                      const clockOutTs =
+                        record.clockOut ||
+                        record.clockOutTime ||
+                        record.checkOut ||
+                        record.checkOutTime;
+                      const isMissingClockOut = Boolean(
+                        clockInTs && !clockOutTs,
+                      );
+
+                      return (
+                        <div
+                          key={record.id || index}
+                          className={`px-6 py-3.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 ${
+                            isMissingClockOut ? "bg-[#FFFBEB]" : ""
+                          }`}
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div className="w-9 h-9 rounded-full bg-[#DCE1E7] text-[#334155] text-[12px] font-semibold flex items-center justify-center shrink-0">
+                              {getInitials(empName)}
+                            </div>
+                            <div className="min-w-0">
+                              <p className="text-[13px] font-medium text-[#0F172A] truncate">
+                                {empName}
+                              </p>
+                              <p className="text-[11px] text-[#64748B] mt-0.5">
+                                In: {formatTime(clockInTs) || "—"} &bull; Out:{" "}
+                                {clockOutTs ? formatTime(clockOutTs) : "...."}
+                              </p>
+                            </div>
+                          </div>
+
+                          {isMissingClockOut ? (
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#FEF3C7] text-[#B45309] text-[11px] font-medium whitespace-nowrap shrink-0">
+                              <AlertCircle className="w-3 h-3" strokeWidth={2} />
+                              Missing clock out
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#DCFCE7] text-[#15803D] text-[11px] font-medium whitespace-nowrap shrink-0">
+                              <span className="w-1.5 h-1.5 rounded-full bg-[#22C55E]" />
+                              Present
+                            </span>
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
-                  <p className="mt-3.5 text-[14px] font-medium text-[#475569] leading-snug max-w-[200px]">
-                    No attendance records available yet.
-                  </p>
-                </div>
+                ) : (
+                  <div className="flex-1 px-6 py-16 flex flex-col items-center justify-center text-center min-h-[280px]">
+                    <div className="w-12 h-12 rounded-full bg-[#DCE1E7] flex items-center justify-center text-[#1E3247]">
+                      <CalendarDays
+                        className="w-5 h-5"
+                        strokeWidth={1.6}
+                        aria-hidden="true"
+                      />
+                    </div>
+                    <p className="mt-3.5 text-[14px] font-medium text-[#475569] leading-snug max-w-[200px]">
+                      No attendance records available yet.
+                    </p>
+                  </div>
+                )}
               </section>
 
               {/* Pending Leave Requests */}
