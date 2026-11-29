@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
+import { LoaderCircle } from "lucide-react";
 
 import apiClient from "../api/client";
 import { AuthContext } from "./auth-context";
 
 // Share an in-flight refresh request to avoid concurrent token rotations.
 let refreshPromise = null;
+let logoutPromise = null;
 
 function refreshSession() {
   if (!refreshPromise) {
@@ -24,6 +26,7 @@ export function AuthProvider({ children }) {
   const [accessToken, setAccessToken] = useState(null);
   const [pendingPassword, setPendingPassword] = useState("");
   const [isInitializing, setIsInitializing] = useState(true);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   const isAuthenticated = Boolean(user && accessToken);
 
@@ -137,11 +140,19 @@ export function AuthProvider({ children }) {
 
   // Revoke the session and clear local authentication state.
   const logout = useCallback(async () => {
-    try {
-      await apiClient.post("/auth/logout");
-    } finally {
-      clearAuth();
-    }
+    if (logoutPromise) return logoutPromise;
+
+    setIsLoggingOut(true);
+
+    logoutPromise = apiClient
+      .post("/auth/logout")
+      .finally(() => {
+        clearAuth();
+        setIsLoggingOut(false);
+        logoutPromise = null;
+      });
+
+    return logoutPromise;
   }, [clearAuth]);
 
   const value = {
@@ -149,11 +160,32 @@ export function AuthProvider({ children }) {
     accessToken,
     isAuthenticated,
     isInitializing,
+    isLoggingOut,
     hasPendingPassword: Boolean(pendingPassword),
     login,
     changePassword,
     logout,
   };
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  return (
+    <AuthContext.Provider value={value}>
+      {children}
+
+      {isLoggingOut && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed inset-0 z-[100] bg-[#F8FAFC] flex flex-col items-center justify-center p-4"
+        >
+          <LoaderCircle className="w-7 h-7 text-[#1E3247] animate-spin" />
+          <p className="mt-3 text-[15px] font-semibold text-[#0F172A]">
+            Signing out...
+          </p>
+          <p className="mt-1 text-[13px] text-[#64748B]">
+            Ending your session safely
+          </p>
+        </div>
+      )}
+    </AuthContext.Provider>
+  );
 }
