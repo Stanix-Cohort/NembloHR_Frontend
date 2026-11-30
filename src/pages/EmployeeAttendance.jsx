@@ -376,245 +376,181 @@ function EmployeeAttendance() {
               </div>
             </div>
 
-            
-            {/* Clock In / Clock Out Status Card */}
-            <section
-              aria-label="Current Attendance Status"
-              className={`mt-6 rounded-[12px] border p-6 sm:px-8 sm:py-9 min-h-[156px] flex flex-col md:flex-row md:items-center justify-between gap-6 ${
-                isClockedIn
-                  ? "border-[#86EFAC] bg-gradient-to-r from-[#DCFCE7] via-[#ECFDF5] to-[#F7FEF9]"
-                  : isClockedOut
-                    ? "border-[#E2E8F0] bg-[#F8FAFC]"
-                    : "border-[#FCA5A5] bg-gradient-to-r from-[#FEE2E2] via-[#FEF2F2] to-[#FFF5F5]"
-              }`}
-            >
-              <div className="flex items-center gap-5 min-w-0">
-                <img
-                  src={isClockedIn || isClockedOut ? presentTodayIcon : redClockIcon}
-                  alt="Attendance status icon"
-                  className="w-14 h-14 sm:w-16 sm:h-16 rounded-full object-contain shrink-0 select-none"
-                />
-
-                <div className="min-w-0">
-                  <p className="text-[13px] font-medium text-[#0F172A]">
-                    Current Status
-                  </p>
-                  <h2 className="mt-1 text-[24px] sm:text-[30px] font-bold text-[#0F172A] leading-tight">
-                    {isClockedIn
-                      ? "You’re clocked in"
+            {isLoading ? (
+              <div className="mt-6 bg-white border border-[#E2E8F0] rounded-[12px] py-24 flex flex-col items-center justify-center text-[#64748B]">
+                <LoaderCircle className="w-6 h-6 animate-spin mb-2 text-[#1E3247]" />
+                <p className="text-[13px]">Loading your attendance...</p>
+              </div>
+            ) : (
+              <>
+                {/* Clock In / Clock Out Status Card */}
+                <section
+                  aria-label="Current Attendance Status"
+                  className={`mt-6 rounded-[12px] border p-6 sm:px-8 sm:py-9 min-h-[156px] flex flex-col md:flex-row md:items-center justify-between gap-6 ${
+                    isClockedIn
+                      ? "border-[#86EFAC] bg-gradient-to-r from-[#DCFCE7] via-[#ECFDF5] to-[#F7FEF9]"
                       : isClockedOut
-                        ? "You’re clocked out"
-                        : "Not clocked in"}
-                  </h2>
-                  <p className="mt-1 text-[13px] text-[#475569]">
-                    {isClockedIn
-                      ? `Your current session started ${formatTime(clockInTs)}.`
-                      : isClockedOut
-                        ? `Your workday ended at ${formatTime(clockOutTs)}.`
-                        : "Clock in to start your workday."}
-                  </p>
-                </div>
-              </div>
-
-              {/* Live Current Time + Action Button */}
-              <div className="flex items-center justify-between md:justify-end gap-5 sm:gap-7 shrink-0">
-                <p
-                  aria-label="Current time"
-                  className="text-[22px] sm:text-[26px] font-bold text-[#0F172A] tabular-nums tracking-tight whitespace-nowrap"
+                        ? "border-[#E2E8F0] bg-[#F8FAFC]"
+                        : "border-[#FCA5A5] bg-gradient-to-r from-[#FEE2E2] via-[#FEF2F2] to-[#FFF5F5]"
+                  }`}
                 >
-                  {liveClockText}
-                </p>
+                  <div className="flex items-center gap-5 min-w-0">
+                    <img
+                      src={
+                        isClockedIn || isClockedOut
+                          ? presentTodayIcon
+                          : redClockIcon
+                      }
+                      alt="Attendance status icon"
+                      className="w-14 h-14 sm:w-16 sm:h-16 rounded-full object-contain shrink-0 select-none"
+                    />
 
-                <span
-                  aria-hidden="true"
-                  className="hidden sm:block w-[1px] h-14 bg-[#94A3B8]/60"
-                />
-
-                {isClockedIn ? (
-                  <button
-                    type="button"
-                    disabled={isClockSubmitting}
-                    onClick={handleClockAction}
-                    className="h-[48px] px-7 rounded-[10px] bg-[#B91C1C] hover:bg-[#991B1B] active:bg-[#7F1D1D] text-white text-[15px] font-medium inline-flex items-center gap-2.5 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B91C1C]/40 disabled:opacity-70 disabled:cursor-not-allowed"
-                  >
-                    {isClockSubmitting ? (
-                      <LoaderCircle className="w-4 h-4 animate-spin" />
-                    ) : (
-                      <X className="w-4 h-4" strokeWidth={2.2} />
-                    )}
-                    <span>
-                      {isClockSubmitting ? "Clocking Out..." : "Clock Out"}
-                    </span>
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    disabled={isClockedOut || isClockSubmitting}
-                    onClick={handleClockAction}
-                    className={`h-[48px] px-7 rounded-[10px] text-white text-[15px] font-medium inline-flex items-center gap-2.5 cursor-pointer focus:outline-none disabled:opacity-60 disabled:cursor-not-allowed ${
-                      isClockedOut
-                        ? "bg-[#1E3247]"
-                        : "bg-[#16A34A] hover:bg-[#15803D] active:bg-[#166534] focus-visible:ring-2 focus-visible:ring-[#16A34A]/40"
-                    }`}
-                  >
-                    {isClockSubmitting ? (
-                      <LoaderCircle className="w-4 h-4 animate-spin" />
-                    ) : (
-                      <LogIn className="w-4 h-4" strokeWidth={1.8} />
-                    )}
-                    <span>
-                      {isClockSubmitting
-                        ? "Clocking In..."
-                        : isClockedOut
-                          ? "Completed Today"
-                          : "Clock In"}
-                    </span>
-                  </button>
-                )}
-              </div>
-            </section>
-
-            {/* Clocked-In Info Banner */}
-            {isClockedIn && (
-              <div
-                role="status"
-                className="mt-4 rounded-[8px] border border-[#F59E0B]/60 bg-[#FEF3C7]/70 px-4 py-3 flex items-center gap-3 text-[13px] text-[#78350F]"
-              >
-                <AlertCircle
-                  className="w-4 h-4 text-[#D97706] shrink-0"
-                  strokeWidth={2}
-                  aria-hidden="true"
-                />
-                <span>
-                  You are already clocked in. Clock out before starting another
-                  session
-                </span>
-              </div>
-            )}
-
-            {/* Attendance History Header Bar */}
-            <div className="mt-5 bg-white border border-[#E2E8F0] rounded-[12px] px-5 py-4 sm:px-6 flex items-center justify-between gap-4">
-              <div>
-                <h2 className="text-[18px] font-bold text-[#0F172A] leading-snug">
-                  Attendance History
-                </h2>
-                <p className="mt-0.5 text-[12px] text-[#64748B]">
-                  Your most recent attendance appears first
-                </p>
-              </div>
-
-              <button
-                type="button"
-                onClick={handleRefresh}
-                disabled={isRefreshing || isLoading}
-                className="h-[38px] px-4 rounded-[8px] border border-[#1E3247] bg-white hover:bg-[#F8FAFC] text-[13px] font-medium text-[#0F172A] inline-flex items-center gap-2 shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3247]/30 disabled:opacity-60"
-              >
-                <RotateCw
-                  className={`w-4 h-4 ${isRefreshing ? "animate-spin" : ""}`}
-                  strokeWidth={1.75}
-                />
-                <span>Refresh</span>
-              </button>
-            </div>
-
-            {/* History Table / Empty / Error */}
-            <div className="mt-5">
-              {error && (
-                <div
-                  role="alert"
-                  className="mb-4 rounded-[8px] bg-red-50 border border-red-200 px-4 py-3 text-[13px] text-red-700"
-                >
-                  {error}
-                </div>
-              )}
-
-              {isLoading ? (
-                <div className="bg-white border border-[#E2E8F0] rounded-[12px] py-20 flex flex-col items-center justify-center text-[#64748B]">
-                  <LoaderCircle className="w-6 h-6 animate-spin mb-2" />
-                  <p className="text-[13px]">Loading attendance history...</p>
-                </div>
-              ) : totalItems === 0 ? (
-                <div className="bg-white border border-[#E2E8F0] rounded-[12px] py-16 px-6 text-center">
-                  <p className="text-[16px] font-semibold text-[#0F172A]">
-                    No attendance records yet
-                  </p>
-                  <p className="mt-1 text-[13px] text-[#64748B]">
-                    Your daily clock-in and clock-out logs will appear here.
-                  </p>
-                </div>
-              ) : (
-                <>
-                  {/* Mobile Stacked Cards */}
-                  <div className="md:hidden bg-white border border-[#E2E8F0] rounded-[12px] divide-y divide-[#E2E8F0] overflow-hidden">
-                    {visibleHistory.map((record, index) => {
-                      const recClockIn = getClockInTimestamp(record);
-                      const recClockOut = getClockOutTimestamp(record);
-                      const dateLabel = formatOrdinalDate(
-                        record.date || recClockIn || record.createdAt,
-                      );
-                      const isActive = Boolean(recClockIn && !recClockOut);
-
-                      return (
-                        <div
-                          key={record.id || index}
-                          className="p-4 bg-white space-y-3"
-                        >
-                          <div className="flex items-center justify-between gap-3">
-                            <p className="text-[14px] font-bold text-[#0F172A]">
-                              {dateLabel}
-                            </p>
-                            <AttendanceRowStatus isActive={isActive} />
-                          </div>
-
-                          <div className="grid grid-cols-3 gap-3 text-[12px]">
-                            <div>
-                              <p className="text-[11px] uppercase tracking-[0.04em] text-[#64748B]">
-                                Clock in
-                              </p>
-                              <p className="mt-1 text-[13px] font-medium text-[#0F172A]">
-                                {formatTime(recClockIn) || "—"}
-                              </p>
-                            </div>
-                            <div>
-                              <p className="text-[11px] uppercase tracking-[0.04em] text-[#64748B]">
-                                Clock out
-                              </p>
-                              <p className="mt-1 text-[13px] font-medium text-[#0F172A]">
-                                {recClockOut ? formatTime(recClockOut) : "..."}
-                              </p>
-                            </div>
-                            <div>
-                              <p className="text-[11px] uppercase tracking-[0.04em] text-[#64748B]">
-                                Hours
-                              </p>
-                              <p className="mt-1 text-[13px] font-medium text-[#0F172A]">
-                                {formatHoursWorked(
-                                  record,
-                                  recClockIn,
-                                  recClockOut,
-                                )}
-                              </p>
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })}
+                    <div className="min-w-0">
+                      <p className="text-[13px] font-medium text-[#0F172A]">
+                        Current Status
+                      </p>
+                      <h2 className="mt-1 text-[24px] sm:text-[30px] font-bold text-[#0F172A] leading-tight">
+                        {isClockedIn
+                          ? "You’re clocked in"
+                          : isClockedOut
+                            ? "You’re clocked out"
+                            : "Not clocked in"}
+                      </h2>
+                      <p className="mt-1 text-[13px] text-[#475569]">
+                        {isClockedIn
+                          ? `Your current session started ${formatTime(clockInTs)}.`
+                          : isClockedOut
+                            ? `Your workday ended at ${formatTime(clockOutTs)}.`
+                            : "Clock in to start your workday."}
+                      </p>
+                    </div>
                   </div>
 
-                  {/* Desktop Table */}
-                  <div className="hidden md:block overflow-x-auto">
-                    <table className="w-full border-collapse min-w-[700px]">
-                      <thead>
-                        <tr className="text-left text-[13px] font-semibold text-[#1E293B]">
-                          <th className="py-3.5 px-4">Date</th>
-                          <th className="py-3.5 px-4">Clock in</th>
-                          <th className="py-3.5 px-4">Clock out</th>
-                          <th className="py-3.5 px-4">Hours worked</th>
-                          <th className="py-3.5 px-4 text-right">Status</th>
-                        </tr>
-                      </thead>
+                  {/* Live Current Time + Action Button */}
+                  <div className="flex items-center justify-between md:justify-end gap-5 sm:gap-7 shrink-0">
+                    <p
+                      aria-label="Current time"
+                      className="text-[22px] sm:text-[26px] font-bold text-[#0F172A] tabular-nums tracking-tight whitespace-nowrap"
+                    >
+                      {liveClockText}
+                    </p>
 
-                      <tbody>
+                    <span
+                      aria-hidden="true"
+                      className="hidden sm:block w-[1px] h-14 bg-[#94A3B8]/60"
+                    />
+
+                    {isClockedIn ? (
+                      <button
+                        type="button"
+                        disabled={isClockSubmitting}
+                        onClick={handleClockAction}
+                        className="h-[48px] px-7 rounded-[10px] bg-[#B91C1C] hover:bg-[#991B1B] active:bg-[#7F1D1D] text-white text-[15px] font-medium inline-flex items-center gap-2.5 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B91C1C]/40 disabled:opacity-70 disabled:cursor-not-allowed"
+                      >
+                        {isClockSubmitting ? (
+                          <LoaderCircle className="w-4 h-4 animate-spin" />
+                        ) : (
+                          <X className="w-4 h-4" strokeWidth={2.2} />
+                        )}
+                        <span>
+                          {isClockSubmitting ? "Clocking Out..." : "Clock Out"}
+                        </span>
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={isClockedOut || isClockSubmitting}
+                        onClick={handleClockAction}
+                        className={`h-[48px] px-7 rounded-[10px] text-white text-[15px] font-medium inline-flex items-center gap-2.5 cursor-pointer focus:outline-none disabled:opacity-60 disabled:cursor-not-allowed ${
+                          isClockedOut
+                            ? "bg-[#1E3247]"
+                            : "bg-[#16A34A] hover:bg-[#15803D] active:bg-[#166534] focus-visible:ring-2 focus-visible:ring-[#16A34A]/40"
+                        }`}
+                      >
+                        {isClockSubmitting ? (
+                          <LoaderCircle className="w-4 h-4 animate-spin" />
+                        ) : (
+                          <LogIn className="w-4 h-4" strokeWidth={1.8} />
+                        )}
+                        <span>
+                          {isClockSubmitting
+                            ? "Clocking In..."
+                            : isClockedOut
+                              ? "Completed Today"
+                              : "Clock In"}
+                        </span>
+                      </button>
+                    )}
+                  </div>
+                </section>
+
+                {/* Clocked-In Info Banner */}
+                {isClockedIn && (
+                  <div
+                    role="status"
+                    className="mt-4 rounded-[8px] border border-[#F59E0B]/60 bg-[#FEF3C7]/70 px-4 py-3 flex items-center gap-3 text-[13px] text-[#78350F]"
+                  >
+                    <AlertCircle
+                      className="w-4 h-4 text-[#D97706] shrink-0"
+                      strokeWidth={2}
+                      aria-hidden="true"
+                    />
+                    <span>
+                      You are already clocked in. Clock out before starting
+                      another session
+                    </span>
+                  </div>
+                )}
+
+                {/* Attendance History Header Bar */}
+                <div className="mt-5 bg-white border border-[#E2E8F0] rounded-[12px] px-5 py-4 sm:px-6 flex items-center justify-between gap-4">
+                  <div>
+                    <h2 className="text-[18px] font-bold text-[#0F172A] leading-snug">
+                      Attendance History
+                    </h2>
+                    <p className="mt-0.5 text-[12px] text-[#64748B]">
+                      Your most recent attendance appears first
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleRefresh}
+                    disabled={isRefreshing}
+                    className="h-[38px] px-4 rounded-[8px] border border-[#1E3247] bg-white hover:bg-[#F8FAFC] text-[13px] font-medium text-[#0F172A] inline-flex items-center gap-2 shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3247]/30 disabled:opacity-60"
+                  >
+                    <RotateCw
+                      className={`w-4 h-4 ${isRefreshing ? "animate-spin" : ""}`}
+                      strokeWidth={1.75}
+                    />
+                    <span>Refresh</span>
+                  </button>
+                </div>
+
+                {/* History Table / Empty / Error */}
+                <div className="mt-5">
+                  {error && (
+                    <div
+                      role="alert"
+                      className="mb-4 rounded-[8px] bg-red-50 border border-red-200 px-4 py-3 text-[13px] text-red-700"
+                    >
+                      {error}
+                    </div>
+                  )}
+
+                  {totalItems === 0 ? (
+                    <div className="bg-white border border-[#E2E8F0] rounded-[12px] py-16 px-6 text-center">
+                      <p className="text-[16px] font-semibold text-[#0F172A]">
+                        No attendance records yet
+                      </p>
+                      <p className="mt-1 text-[13px] text-[#64748B]">
+                        Your daily clock-in and clock-out logs will appear here.
+                      </p>
+                    </div>
+                  ) : (
+                    <>
+                      {/* Mobile Stacked Cards */}
+                      <div className="md:hidden bg-white border border-[#E2E8F0] rounded-[12px] divide-y divide-[#E2E8F0] overflow-hidden">
                         {visibleHistory.map((record, index) => {
                           const recClockIn = getClockInTimestamp(record);
                           const recClockOut = getClockOutTimestamp(record);
@@ -624,95 +560,174 @@ function EmployeeAttendance() {
                           const isActive = Boolean(recClockIn && !recClockOut);
 
                           return (
-                            <tr
+                            <div
                               key={record.id || index}
-                              className={
-                                index % 2 === 0 ? "bg-white" : "bg-[#F8FAFC]"
-                              }
+                              className="p-4 bg-white space-y-3"
                             >
-                              <td className="py-3.5 px-4 text-[13px] font-medium text-[#0F172A] whitespace-nowrap">
-                                {dateLabel}
-                              </td>
-
-                              <td className="py-3.5 px-4 text-[13px] text-[#334155] whitespace-nowrap">
-                                {formatTime(recClockIn) || "—"}
-                              </td>
-
-                              <td className="py-3.5 px-4 text-[13px] text-[#334155] whitespace-nowrap">
-                                {recClockOut ? formatTime(recClockOut) : "..."}
-                              </td>
-
-                              <td className="py-3.5 px-4 text-[13px] text-[#334155] whitespace-nowrap">
-                                {formatHoursWorked(
-                                  record,
-                                  recClockIn,
-                                  recClockOut,
-                                )}
-                              </td>
-
-                              <td className="py-3.5 px-4 text-right">
+                              <div className="flex items-center justify-between gap-3">
+                                <p className="text-[14px] font-bold text-[#0F172A]">
+                                  {dateLabel}
+                                </p>
                                 <AttendanceRowStatus isActive={isActive} />
-                              </td>
-                            </tr>
+                              </div>
+
+                              <div className="grid grid-cols-3 gap-3 text-[12px]">
+                                <div>
+                                  <p className="text-[11px] uppercase tracking-[0.04em] text-[#64748B]">
+                                    Clock in
+                                  </p>
+                                  <p className="mt-1 text-[13px] font-medium text-[#0F172A]">
+                                    {formatTime(recClockIn) || "—"}
+                                  </p>
+                                </div>
+                                <div>
+                                  <p className="text-[11px] uppercase tracking-[0.04em] text-[#64748B]">
+                                    Clock out
+                                  </p>
+                                  <p className="mt-1 text-[13px] font-medium text-[#0F172A]">
+                                    {recClockOut
+                                      ? formatTime(recClockOut)
+                                      : "..."}
+                                  </p>
+                                </div>
+                                <div>
+                                  <p className="text-[11px] uppercase tracking-[0.04em] text-[#64748B]">
+                                    Hours
+                                  </p>
+                                  <p className="mt-1 text-[13px] font-medium text-[#0F172A]">
+                                    {formatHoursWorked(
+                                      record,
+                                      recClockIn,
+                                      recClockOut,
+                                    )}
+                                  </p>
+                                </div>
+                              </div>
+                            </div>
                           );
                         })}
-                      </tbody>
-                    </table>
-                  </div>
+                      </div>
 
-                  {/* Pagination Footer */}
-                  <div className="mt-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                    <p className="text-[13px] text-[#64748B]">
-                      Showing {startItem}-{endItem} of {totalItems} records
-                    </p>
+                      {/* Desktop Table */}
+                      <div className="hidden md:block overflow-x-auto">
+                        <table className="w-full border-collapse min-w-[700px]">
+                          <thead>
+                            <tr className="text-left text-[13px] font-semibold text-[#1E293B]">
+                              <th className="py-3.5 px-4">Date</th>
+                              <th className="py-3.5 px-4">Clock in</th>
+                              <th className="py-3.5 px-4">Clock out</th>
+                              <th className="py-3.5 px-4">Hours worked</th>
+                              <th className="py-3.5 px-4 text-right">Status</th>
+                            </tr>
+                          </thead>
 
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        disabled={safePage <= 1}
-                        onClick={() => setCurrentPage(safePage - 1)}
-                        className="px-2 py-1 text-[13px] text-[#334155] hover:text-[#0F172A] disabled:text-[#CBD5E1] disabled:cursor-not-allowed cursor-pointer"
-                      >
-                        Previous
-                      </button>
+                          <tbody>
+                            {visibleHistory.map((record, index) => {
+                              const recClockIn = getClockInTimestamp(record);
+                              const recClockOut = getClockOutTimestamp(record);
+                              const dateLabel = formatOrdinalDate(
+                                record.date || recClockIn || record.createdAt,
+                              );
+                              const isActive = Boolean(
+                                recClockIn && !recClockOut,
+                              );
 
-                      {pages.map((page, index) =>
-                        page === "..." ? (
-                          <span
-                            key={`ellipsis-${index}`}
-                            className="w-8 h-8 flex items-center justify-center text-[13px] text-[#64748B]"
-                          >
-                            ...
-                          </span>
-                        ) : (
+                              return (
+                                <tr
+                                  key={record.id || index}
+                                  className={
+                                    index % 2 === 0
+                                      ? "bg-white"
+                                      : "bg-[#F8FAFC]"
+                                  }
+                                >
+                                  <td className="py-3.5 px-4 text-[13px] font-medium text-[#0F172A] whitespace-nowrap">
+                                    {dateLabel}
+                                  </td>
+
+                                  <td className="py-3.5 px-4 text-[13px] text-[#334155] whitespace-nowrap">
+                                    {formatTime(recClockIn) || "—"}
+                                  </td>
+
+                                  <td className="py-3.5 px-4 text-[13px] text-[#334155] whitespace-nowrap">
+                                    {recClockOut
+                                      ? formatTime(recClockOut)
+                                      : "..."}
+                                  </td>
+
+                                  <td className="py-3.5 px-4 text-[13px] text-[#334155] whitespace-nowrap">
+                                    {formatHoursWorked(
+                                      record,
+                                      recClockIn,
+                                      recClockOut,
+                                    )}
+                                  </td>
+
+                                  <td className="py-3.5 px-4 text-right">
+                                    <AttendanceRowStatus isActive={isActive} />
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+
+                      {/* Pagination Footer */}
+                      <div className="mt-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                        <p className="text-[13px] text-[#64748B]">
+                          Showing {startItem}-{endItem} of {totalItems} records
+                        </p>
+
+                        <div className="flex items-center gap-2">
                           <button
-                            key={page}
                             type="button"
-                            onClick={() => setCurrentPage(page)}
-                            className={`w-8 h-8 rounded-[6px] text-[13px] font-medium flex items-center justify-center cursor-pointer ${
-                              page === safePage
-                                ? "bg-[#1E3247] text-white"
-                                : "border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] text-[#334155]"
-                            }`}
+                            disabled={safePage <= 1}
+                            onClick={() => setCurrentPage(safePage - 1)}
+                            className="px-2 py-1 text-[13px] text-[#334155] hover:text-[#0F172A] disabled:text-[#CBD5E1] disabled:cursor-not-allowed cursor-pointer"
                           >
-                            {page}
+                            Previous
                           </button>
-                        ),
-                      )}
 
-                      <button
-                        type="button"
-                        disabled={safePage >= totalPages}
-                        onClick={() => setCurrentPage(safePage + 1)}
-                        className="px-2 py-1 text-[13px] text-[#334155] hover:text-[#0F172A] disabled:text-[#CBD5E1] disabled:cursor-not-allowed cursor-pointer"
-                      >
-                        Next
-                      </button>
-                    </div>
-                  </div>
-                </>
-              )}
-            </div>
+                          {pages.map((page, index) =>
+                            page === "..." ? (
+                              <span
+                                key={`ellipsis-${index}`}
+                                className="w-8 h-8 flex items-center justify-center text-[13px] text-[#64748B]"
+                              >
+                                ...
+                              </span>
+                            ) : (
+                              <button
+                                key={page}
+                                type="button"
+                                onClick={() => setCurrentPage(page)}
+                                className={`w-8 h-8 rounded-[6px] text-[13px] font-medium flex items-center justify-center cursor-pointer ${
+                                  page === safePage
+                                    ? "bg-[#1E3247] text-white"
+                                    : "border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] text-[#334155]"
+                                }`}
+                              >
+                                {page}
+                              </button>
+                            ),
+                          )}
+
+                          <button
+                            type="button"
+                            disabled={safePage >= totalPages}
+                            onClick={() => setCurrentPage(safePage + 1)}
+                            className="px-2 py-1 text-[13px] text-[#334155] hover:text-[#0F172A] disabled:text-[#CBD5E1] disabled:cursor-not-allowed cursor-pointer"
+                          >
+                            Next
+                          </button>
+                        </div>
+                      </div>
+                    </>
+                  )}
+                </div>
+              </>
+            )}
           </div>
         </main>
       </div>
