@@ -20,10 +20,12 @@ import EmployeeDashboard from "./pages/EmployeeDashboard";
 import EmployeeAssetFeedback from "./pages/EmployeeAssetFeedback";
 import EmployeeAttendance from "./pages/EmployeeAttendance";
 import AdminAttendance from "./pages/AdminAttendance";
+import DocumentTitle from "./components/common/DocumentTitle";
 
 function App() {
   return (
     <>
+      <DocumentTitle />
       <Routes>
         {/* Public routes */}
         <Route path="/login" element={<AdminLogin />} />

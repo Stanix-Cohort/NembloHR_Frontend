@@ -1,0 +1,44 @@
+import { useEffect } from "react";
+import { matchPath, useLocation } from "react-router-dom";
+
+const ROUTE_TITLES = [
+  { path: "/login", title: "Sign In" },
+  { path: "/change-password", title: "Update Password" },
+  { path: "/unauthorized", title: "Unauthorized" },
+
+  // Admin routes (specific static paths before dynamic :id)
+  { path: "/admin/dashboard", title: "Admin Dashboard" },
+  { path: "/admin/employees/new", title: "Create Employee" },
+  { path: "/admin/employees/:id/edit", title: "Edit Employee" },
+  { path: "/admin/employees", title: "Employee Directory" },
+  { path: "/admin/attendance", title: "Attendance Overview" },
+  { path: "/admin/assets/new", title: "Add New Asset" },
+  { path: "/admin/assets/:id/edit", title: "Edit Asset Details" },
+  { path: "/admin/assets/:id/assign", title: "Assign Asset" },
+  { path: "/admin/assets/:id/retrieve", title: "Retrieve Asset" },
+  { path: "/admin/assets/:id", title: "Asset Details" },
+  { path: "/admin/assets", title: "Assets" },
+
+  // Employee routes
+  { path: "/employee/dashboard", title: "Dashboard" },
+  { path: "/employee/attendance", title: "My Attendance" },
+  { path: "/employee/assets/:id/feedback", title: "Give Feedback" },
+  { path: "/employee/assets", title: "My Assets" },
+  { path: "/employee/leave-management", title: "Leave Management" },
+];
+
+function DocumentTitle() {
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    const match = ROUTE_TITLES.find(({ path }) =>
+      matchPath({ path, end: true }, pathname),
+    );
+
+    document.title = match ? `${match.title} | Nemblo HR` : "Nemblo HR";
+  }, [pathname]);
+
+  return null;
+}
+
+export default DocumentTitle;
