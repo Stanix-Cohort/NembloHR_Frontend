@@ -16,7 +16,11 @@ import LeaveRequestsTable from "../components/leave/LeaveRequestsTable";
 import LeaveBalancesTable from "../components/leave/LeaveBalancesTable";
 import AddLeaveTypeModal from "../components/leave/AddLeaveTypeModal";
 import { useAuth } from "../context/auth-context";
-import { getAllLeaveRequests, getLeaveTypes } from "../services/leaveService";
+import {
+  createLeaveType,
+  getAllLeaveRequests,
+  getLeaveTypes,
+} from "../services/leaveService";
 import { getApiErrorMessage } from "../utils/apiError";
 
 const PAGE_SIZE = 7;
@@ -58,6 +62,7 @@ function AdminLeaveManagement() {
   const [currentPage, setCurrentPage] = useState(1);
 
   const [isAddLeaveTypeOpen, setIsAddLeaveTypeOpen] = useState(false);
+  const [isSavingLeaveType, setIsSavingLeaveType] = useState(false);
   const [leaveTypeError, setLeaveTypeError] = useState("");
 
   const quickDatePickerRef = useRef(null);
@@ -221,13 +226,30 @@ function AdminLeaveManagement() {
   };
 
   const handleSaveLeaveType = async ({ name, entitlementDays }) => {
-    // TODO: Wire to POST leave-types endpoint once Create Leave Type Body tab is confirmed
-    console.log("Leave type payload ready:", { name, entitlementDays });
-    toast.info(
-      "Leave type validated. Share the Postman Create Leave Type URL & Body to complete wiring.",
-    );
-    setIsAddLeaveTypeOpen(false);
-    return true;
+    setLeaveTypeError("");
+    setIsSavingLeaveType(true);
+
+    try {
+      const created = await createLeaveType({ name, entitlementDays });
+      const refreshed = await getLeaveTypes().catch(() => null);
+
+      if (Array.isArray(refreshed)) {
+        setLeaveTypes(refreshed);
+      } else if (created) {
+        setLeaveTypes((prev) => [...prev, created]);
+      }
+
+      toast.success("Leave type created successfully.");
+      setIsAddLeaveTypeOpen(false);
+      return true;
+    } catch (err) {
+      setLeaveTypeError(
+        getApiErrorMessage(err, "Unable to create leave type."),
+      );
+      return false;
+    } finally {
+      setIsSavingLeaveType(false);
+    }
   };
 
   const handleViewRequestDetails = (request) => {
@@ -525,6 +547,7 @@ function AdminLeaveManagement() {
 
       <AddLeaveTypeModal
         isOpen={isAddLeaveTypeOpen}
+        isSubmitting={isSavingLeaveType}
         serverError={leaveTypeError}
         onClose={() => setIsAddLeaveTypeOpen(false)}
         onSave={handleSaveLeaveType}

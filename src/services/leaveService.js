@@ -88,3 +88,13 @@ export async function getMyLeaveById(requestId) {
   const response = await apiClient.get(`/leave/my/${requestId}`);
   return response.data?.data ?? response.data;
 }
+
+export async function createLeaveType({ name, entitlementDays, description }) {
+  const response = await apiClient.post("/leave/types", {
+    name,
+    entitlementDays,
+    ...(description ? { description } : {}),
+  });
+
+  return response.data?.data ?? response.data;
+}
