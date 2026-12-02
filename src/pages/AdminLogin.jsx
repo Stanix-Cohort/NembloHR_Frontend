@@ -50,7 +50,12 @@ function AdminLogin() {
     <main className="min-h-screen w-full flex flex-col lg:flex-row bg-white overflow-x-hidden">
       <WelcomePanel />
 
-      <LoginForm onSubmit={handleLogin} isLoading={isLoading} error={error} />
+      <LoginForm
+        onSubmit={handleLogin}
+        onClearError={() => setError("")}
+        isLoading={isLoading}
+        error={error}
+      />
     </main>
   );
 }

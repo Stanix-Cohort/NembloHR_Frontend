@@ -1,6 +1,8 @@
+import { Link } from 'react-router-dom';
 import { Users, CalendarDays, ShieldCheck } from 'lucide-react';
 import nembloLogo from '../../assets/nemblo-logo.png';
 import hrIllustration from '../../assets/hr-illustration.png';
+import { useAuth } from '../../context/auth-context';
 
 const FEATURE_HIGHLIGHTS = [
   {
@@ -27,6 +29,18 @@ function WelcomePanel({
   logoSrc = nembloLogo,
   illustrationSrc = hrIllustration,
 }) {
+  const { user, isAuthenticated } = useAuth();
+
+  const logoDestination = !isAuthenticated
+    ? '/login'
+    : user?.mustChangePassword
+      ? '/change-password'
+      : user?.role === 'EMPLOYEE'
+        ? '/employee/dashboard'
+        : user?.role === 'ADMIN'
+          ? '/admin/dashboard'
+          : '/unauthorized';
+
   return (
     <section
       aria-label="Nemblo HR Overview"
@@ -34,7 +48,11 @@ function WelcomePanel({
     >
       <div className="w-full max-w-[596px] mx-auto">
         {/* Brand Logo & Wordmark */}
-        <div className="flex items-center gap-3">
+        <Link
+          to={logoDestination}
+          aria-label="Nemblo HR"
+          className="inline-flex items-center gap-3 rounded-[10px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#233B53]/40"
+        >
           <img
             src={logoSrc}
             alt="Nemblo logo"
@@ -44,7 +62,7 @@ function WelcomePanel({
             Nemblo{' '}
             <span className="font-semibold text-[#233B53]">HR</span>
           </span>
-        </div>
+        </Link>
 
         {/* Heading & Description */}
         <div className="mt-10 sm:mt-12 xl:mt-[72px]">

@@ -9,18 +9,50 @@ import {
   LoaderCircle,
 } from "lucide-react";
 
-function LoginForm({ onSubmit, isLoading = false, error = "" }) {
+function LoginForm({
+  onSubmit,
+  onClearError,
+  isLoading = false,
+  error = "",
+}) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState({});
+
+  const clearFieldError = (field) => {
+    setFieldErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  };
 
   const handleSubmit = (event) => {
     event.preventDefault();
 
     if (isLoading || !onSubmit) return;
 
-    onSubmit({ username, password, rememberMe });
+    const trimmedUsername = username.trim();
+    const nextErrors = {};
+
+    if (!trimmedUsername) {
+      nextErrors.username = "Username is required.";
+    }
+
+    if (!password.trim()) {
+      nextErrors.password = "Password is required.";
+    }
+
+    if (Object.keys(nextErrors).length > 0) {
+      onClearError?.();
+      setFieldErrors(nextErrors);
+      return;
+    }
+
+    onSubmit({ username: trimmedUsername, password, rememberMe });
   };
 
   return (
@@ -76,13 +108,27 @@ function LoginForm({ onSubmit, isLoading = false, error = "" }) {
                 name="username"
                 type="text"
                 value={username}
-                onChange={(e) => setUsername(e.target.value)}
+                onChange={(e) => {
+                  setUsername(e.target.value);
+                  clearFieldError("username");
+                }}
                 placeholder="Enter your username"
                 autoComplete="username"
                 disabled={isLoading}
-                className="w-full h-[54px] pl-11 pr-4 rounded-[12px] border border-[#2B3440] bg-white text-[16px] text-[#171E29] placeholder:text-[#3D4654] focus:outline-none focus:ring-2 focus:ring-[#233B53]/20 focus:border-[#233B53] disabled:opacity-60 disabled:cursor-not-allowed"
+                aria-invalid={Boolean(fieldErrors.username)}
+                className={`w-full h-[54px] pl-11 pr-4 rounded-[12px] border bg-white text-[16px] text-[#171E29] placeholder:text-[#3D4654] focus:outline-none focus:ring-2 disabled:opacity-60 disabled:cursor-not-allowed ${
+                  fieldErrors.username
+                    ? "border-[#DC2626] focus:ring-[#DC2626]/20 focus:border-[#DC2626]"
+                    : "border-[#2B3440] focus:ring-[#233B53]/20 focus:border-[#233B53]"
+                }`}
               />
             </div>
+
+            {fieldErrors.username && (
+              <p role="alert" className="mt-1.5 text-[13px] text-[#DC2626]">
+                {fieldErrors.username}
+              </p>
+            )}
           </div>
 
           {/* Password */}
@@ -106,11 +152,19 @@ function LoginForm({ onSubmit, isLoading = false, error = "" }) {
                 name="password"
                 type={showPassword ? "text" : "password"}
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  clearFieldError("password");
+                }}
                 placeholder="Enter your password"
                 autoComplete="current-password"
                 disabled={isLoading}
-                className="w-full h-[54px] pl-11 pr-12 rounded-[12px] border border-[#2B3440] bg-white text-[16px] text-[#171E29] placeholder:text-[#3D4654] focus:outline-none focus:ring-2 focus:ring-[#233B53]/20 focus:border-[#233B53] disabled:opacity-60 disabled:cursor-not-allowed"
+                aria-invalid={Boolean(fieldErrors.password)}
+                className={`w-full h-[54px] pl-11 pr-12 rounded-[12px] border bg-white text-[16px] text-[#171E29] placeholder:text-[#3D4654] focus:outline-none focus:ring-2 disabled:opacity-60 disabled:cursor-not-allowed ${
+                  fieldErrors.password
+                    ? "border-[#DC2626] focus:ring-[#DC2626]/20 focus:border-[#DC2626]"
+                    : "border-[#2B3440] focus:ring-[#233B53]/20 focus:border-[#233B53]"
+                }`}
               />
 
               <button
@@ -127,6 +181,12 @@ function LoginForm({ onSubmit, isLoading = false, error = "" }) {
                 )}
               </button>
             </div>
+
+            {fieldErrors.password && (
+              <p role="alert" className="mt-1.5 text-[13px] text-[#DC2626]">
+                {fieldErrors.password}
+              </p>
+            )}
           </div>
 
           {/* Remember Me & Need Help */}

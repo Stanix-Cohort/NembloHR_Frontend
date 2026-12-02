@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import {
   Box,
   CalendarDays,
@@ -82,6 +83,12 @@ function Sidebar({
         ? "Employee"
         : user?.role || "Administrator";
 
+  const dashboardPath = user?.mustChangePassword
+    ? "/change-password"
+    : user?.role === "EMPLOYEE"
+      ? "/employee/dashboard"
+      : "/admin/dashboard";
+
   const handleNavClick = (item) => {
     if (onNavigate) {
       onNavigate(item);
@@ -110,7 +117,12 @@ function Sidebar({
       >
         {/* Top Brand Bar */}
         <div className="h-[64px] px-6 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
+          <Link
+            to={dashboardPath}
+            onClick={() => onCloseMobile?.()}
+            aria-label="Go to dashboard"
+            className="flex items-center gap-2.5 rounded-[6px] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+          >
             <div className="w-[26px] h-[26px] rounded-[6px] bg-white flex items-center justify-center shrink-0">
               <svg
                 viewBox="0 0 24 24"
@@ -132,7 +144,7 @@ function Sidebar({
             <span className="text-[15px] font-semibold tracking-[-0.01em] text-white">
               Nemblo HR
             </span>
-          </div>
+          </Link>
 
           <button
             type="button"
