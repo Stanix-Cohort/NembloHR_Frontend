@@ -106,11 +106,42 @@ function getFirstName(user) {
   return first.charAt(0).toUpperCase() + first.slice(1);
 }
 
+function StatCardSkeleton() {
+  return (
+    <div className="bg-white border border-[#E2E8F0] rounded-[12px] p-5 flex flex-col justify-between shadow-[0_1px_2px_rgba(15,23,42,0.03)] animate-pulse">
+      <div className="flex items-center gap-3.5">
+        <div className="w-11 h-11 rounded-full bg-[#E2E8F0] shrink-0" />
+        <div className="min-w-0 flex-1">
+          <div className="h-3 w-24 rounded bg-[#E2E8F0]" />
+          <div className="mt-2 h-6 w-12 rounded bg-[#E2E8F0]" />
+        </div>
+      </div>
+      <div className="mt-5 h-3 w-24 rounded bg-[#F1F5F9]" />
+    </div>
+  );
+}
+
+function ListRowSkeleton() {
+  return (
+    <div className="px-6 py-3.5 flex items-center justify-between gap-3 animate-pulse">
+      <div className="flex items-center gap-3 min-w-0 flex-1">
+        <div className="w-9 h-9 rounded-full bg-[#E2E8F0] shrink-0" />
+        <div className="min-w-0 flex-1">
+          <div className="h-3.5 w-36 max-w-full rounded bg-[#E2E8F0]" />
+          <div className="mt-1.5 h-2.5 w-28 max-w-full rounded bg-[#F1F5F9]" />
+        </div>
+      </div>
+      <div className="h-5 w-16 rounded-full bg-[#E2E8F0] shrink-0" />
+    </div>
+  );
+}
+
 function AdminOverview() {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
 
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
   const [totalEmployees, setTotalEmployees] = useState(0);
   const [presentToday, setPresentToday] = useState(0);
   const [pendingLeaveCount, setPendingLeaveCount] = useState(0);
@@ -126,85 +157,89 @@ function AdminOverview() {
       getAssets(),
       getAttendanceLogs(),
       getAllLeaveRequests(),
-    ]).then(([empResult, assetResult, attendanceResult, leaveResult]) => {
-      if (!isMounted) return;
+    ])
+      .then(([empResult, assetResult, attendanceResult, leaveResult]) => {
+        if (!isMounted) return;
 
-      if (empResult.status === "fulfilled" && empResult.value) {
-        const data = empResult.value;
-        const list = Array.isArray(data)
-          ? data
-          : data?.employees ?? data?.items ?? data?.records ?? [];
-        const total =
-          data?.summary?.total ??
-          data?.counts?.total ??
-          data?.total ??
-          data?.pagination?.total ??
-          list.length;
-        setTotalEmployees(total);
-      }
+        if (empResult.status === "fulfilled" && empResult.value) {
+          const data = empResult.value;
+          const list = Array.isArray(data)
+            ? data
+            : data?.employees ?? data?.items ?? data?.records ?? [];
+          const total =
+            data?.summary?.total ??
+            data?.counts?.total ??
+            data?.total ??
+            data?.pagination?.total ??
+            list.length;
+          setTotalEmployees(total);
+        }
 
-      if (
-        assetResult.status === "fulfilled" &&
-        Array.isArray(assetResult.value)
-      ) {
-        const assignedCount = assetResult.value.filter(
-          (asset) => String(asset?.status || "").toUpperCase() === "ASSIGNED",
-        ).length;
-        setAssignedAssets(assignedCount);
-      }
+        if (
+          assetResult.status === "fulfilled" &&
+          Array.isArray(assetResult.value)
+        ) {
+          const assignedCount = assetResult.value.filter(
+            (asset) => String(asset?.status || "").toUpperCase() === "ASSIGNED",
+          ).length;
+          setAssignedAssets(assignedCount);
+        }
 
-      if (
-        attendanceResult.status === "fulfilled" &&
-        Array.isArray(attendanceResult.value)
-      ) {
-        const list = attendanceResult.value;
-        const todayIso = getLocalIsoDate();
+        if (
+          attendanceResult.status === "fulfilled" &&
+          Array.isArray(attendanceResult.value)
+        ) {
+          const list = attendanceResult.value;
+          const todayIso = getLocalIsoDate();
 
-        const todayCount = list.filter((rec) => {
-          const ts = rec.date || getCheckInTimestamp(rec) || rec.createdAt;
-          return isSameLocalDay(ts, todayIso);
-        }).length;
+          const todayCount = list.filter((rec) => {
+            const ts = rec.date || getCheckInTimestamp(rec) || rec.createdAt;
+            return isSameLocalDay(ts, todayIso);
+          }).length;
 
-        const sorted = [...list]
-          .sort((a, b) => {
-            const tsA =
-              new Date(
-                getCheckInTimestamp(a) || a.date || a.createdAt || 0,
-              ).getTime() || 0;
-            const tsB =
-              new Date(
-                getCheckInTimestamp(b) || b.date || b.createdAt || 0,
-              ).getTime() || 0;
-            return tsB - tsA;
-          })
-          .slice(0, 5);
+          const sorted = [...list]
+            .sort((a, b) => {
+              const tsA =
+                new Date(
+                  getCheckInTimestamp(a) || a.date || a.createdAt || 0,
+                ).getTime() || 0;
+              const tsB =
+                new Date(
+                  getCheckInTimestamp(b) || b.date || b.createdAt || 0,
+                ).getTime() || 0;
+              return tsB - tsA;
+            })
+            .slice(0, 5);
 
-        setPresentToday(todayCount);
-        setRecentAttendance(sorted);
-      }
+          setPresentToday(todayCount);
+          setRecentAttendance(sorted);
+        }
 
-      if (
-        leaveResult.status === "fulfilled" &&
-        Array.isArray(leaveResult.value)
-      ) {
-        const pending = leaveResult.value.filter(
-          (req) => String(req?.status || "").toUpperCase() === "PENDING",
-        );
+        if (
+          leaveResult.status === "fulfilled" &&
+          Array.isArray(leaveResult.value)
+        ) {
+          const pending = leaveResult.value.filter(
+            (req) => String(req?.status || "").toUpperCase() === "PENDING",
+          );
 
-        const sortedPending = [...pending]
-          .sort((a, b) => {
-            const tsA =
-              new Date(a.createdAt || a.startDate || 0).getTime() || 0;
-            const tsB =
-              new Date(b.createdAt || b.startDate || 0).getTime() || 0;
-            return tsB - tsA;
-          })
-          .slice(0, 5);
+          const sortedPending = [...pending]
+            .sort((a, b) => {
+              const tsA =
+                new Date(a.createdAt || a.startDate || 0).getTime() || 0;
+              const tsB =
+                new Date(b.createdAt || b.startDate || 0).getTime() || 0;
+              return tsB - tsA;
+            })
+            .slice(0, 5);
 
-        setPendingLeaveCount(pending.length);
-        setPendingLeaveRequests(sortedPending);
-      }
-    });
+          setPendingLeaveCount(pending.length);
+          setPendingLeaveRequests(sortedPending);
+        }
+      })
+      .finally(() => {
+        if (isMounted) setIsLoading(false);
+      });
 
     return () => {
       isMounted = false;
@@ -317,50 +352,57 @@ function AdminOverview() {
 
             {/* 4 Overview Stat Cards */}
             <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-              {statCards.map(
-                ({
-                  id,
-                  label,
-                  value,
-                  iconSrc,
-                  iconAlt,
-                  actionLabel,
-                  onAction,
-                }) => (
-                  <div
-                    key={id}
-                    className="bg-white border border-[#E2E8F0] rounded-[12px] p-5 flex flex-col justify-between shadow-[0_1px_2px_rgba(15,23,42,0.03)]"
-                  >
-                    <div className="flex items-center gap-3.5">
-                      <img
-                        src={iconSrc}
-                        alt={iconAlt}
-                        className="w-11 h-11 rounded-full object-contain shrink-0 select-none"
-                      />
-
-                      <div className="min-w-0">
-                        <p className="text-[12px] font-medium text-[#475569] truncate">
-                          {label}
-                        </p>
-                        <p className="text-[22px] font-bold text-[#0F172A] leading-tight mt-0.5">
-                          {value}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="mt-4 pt-1">
-                      <button
-                        type="button"
-                        onClick={onAction || undefined}
-                        className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#0F766E] hover:text-[#115E59] cursor-pointer focus:outline-none focus-visible:underline"
+              {isLoading
+                ? Array.from({ length: 4 }, (_, index) => (
+                    <StatCardSkeleton key={index} />
+                  ))
+                : statCards.map(
+                    ({
+                      id,
+                      label,
+                      value,
+                      iconSrc,
+                      iconAlt,
+                      actionLabel,
+                      onAction,
+                    }) => (
+                      <div
+                        key={id}
+                        className="bg-white border border-[#E2E8F0] rounded-[12px] p-5 flex flex-col justify-between shadow-[0_1px_2px_rgba(15,23,42,0.03)]"
                       >
-                        <span>{actionLabel}</span>
-                        <ArrowRight className="w-3.5 h-3.5" strokeWidth={2} />
-                      </button>
-                    </div>
-                  </div>
-                ),
-              )}
+                        <div className="flex items-center gap-3.5">
+                          <img
+                            src={iconSrc}
+                            alt={iconAlt}
+                            className="w-11 h-11 rounded-full object-contain shrink-0 select-none"
+                          />
+
+                          <div className="min-w-0">
+                            <p className="text-[12px] font-medium text-[#475569] truncate">
+                              {label}
+                            </p>
+                            <p className="text-[22px] font-bold text-[#0F172A] leading-tight mt-0.5">
+                              {value}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="mt-4 pt-1">
+                          <button
+                            type="button"
+                            onClick={onAction || undefined}
+                            className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#0F766E] hover:text-[#115E59] cursor-pointer focus:outline-none focus-visible:underline"
+                          >
+                            <span>{actionLabel}</span>
+                            <ArrowRight
+                              className="w-3.5 h-3.5"
+                              strokeWidth={2}
+                            />
+                          </button>
+                        </div>
+                      </div>
+                    ),
+                  )}
             </div>
 
             {/* Bottom 2-Column Panels */}
@@ -390,7 +432,16 @@ function AdminOverview() {
                   </button>
                 </div>
 
-                {recentAttendance.length > 0 ? (
+                {isLoading ? (
+                  <div
+                    aria-label="Loading recent attendance records"
+                    className="divide-y divide-[#E2E8F0]"
+                  >
+                    {Array.from({ length: 4 }, (_, index) => (
+                      <ListRowSkeleton key={index} />
+                    ))}
+                  </div>
+                ) : recentAttendance.length > 0 ? (
                   <div className="divide-y divide-[#E2E8F0]">
                     {recentAttendance.map((record, index) => {
                       const empName =
@@ -482,7 +533,16 @@ function AdminOverview() {
                   </button>
                 </div>
 
-                {pendingLeaveRequests.length > 0 ? (
+                {isLoading ? (
+                  <div
+                    aria-label="Loading pending leave requests"
+                    className="divide-y divide-[#E2E8F0]"
+                  >
+                    {Array.from({ length: 4 }, (_, index) => (
+                      <ListRowSkeleton key={index} />
+                    ))}
+                  </div>
+                ) : pendingLeaveRequests.length > 0 ? (
                   <div className="divide-y divide-[#E2E8F0]">
                     {pendingLeaveRequests.map((req, index) => {
                       const empName =
