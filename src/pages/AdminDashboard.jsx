@@ -197,7 +197,7 @@ function AdminDashboard() {
       <Sidebar
         activeRoute={activeRoute}
         onNavigate={(item) => {
-          if (item.id === "dashboard" || item.id === "employees" || item.id === "attendance" || item.id === "assets") {
+          if (item.id === "dashboard" || item.id === "employees" || item.id === "attendance" || item.id === "assets" || item.id === "leave-management") {
             navigate(item.path);
             return;
           }

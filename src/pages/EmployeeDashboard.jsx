@@ -27,6 +27,10 @@ import {
   getTodayAttendance,
 } from "../services/attendanceService";
 import { getMyAssets } from "../services/assetService";
+import {
+  getMyLeaveRequests,
+  getMyLeaveSummary,
+} from "../services/leaveService";
 import { getApiErrorMessage } from "../utils/apiError";
 import assignedAssetsIcon from "../assets/icon-dashboard-assigned-assets.png";
 
@@ -125,6 +129,51 @@ function getClockOutTimestamp(record) {
   );
 }
 
+function parseRemainingLeaveDays(summary) {
+  if (!summary) return null;
+
+  if (
+    summary.remainingDays !== undefined ||
+    summary.remaining !== undefined ||
+    summary.availableDays !== undefined
+  ) {
+    return Number(
+      summary.remainingDays ?? summary.remaining ?? summary.availableDays ?? 0,
+    );
+  }
+
+  if (
+    summary.totalEntitlement !== undefined ||
+    summary.entitlement !== undefined ||
+    summary.totalDays !== undefined
+  ) {
+    const total = Number(
+      summary.totalEntitlement ?? summary.entitlement ?? summary.totalDays ?? 0,
+    );
+    const used = Number(summary.usedDays ?? summary.used ?? 0);
+    return Math.max(0, total - used);
+  }
+
+  const balances = Array.isArray(summary)
+    ? summary
+    : summary.balances ?? summary.leaveBalances ?? [];
+
+  if (Array.isArray(balances) && balances.length > 0) {
+    return balances.reduce((sum, item) => {
+      const total = Number(
+        item.totalEntitlement ?? item.entitlement ?? item.allocatedDays ?? 0,
+      );
+      const used = Number(item.usedDays ?? item.used ?? 0);
+      const remaining = Number(
+        item.remainingDays ?? item.remaining ?? Math.max(0, total - used),
+      );
+      return sum + remaining;
+    }, 0);
+  }
+
+  return null;
+}
+
 function LeaveStatusPill({ status }) {
   const normalized = String(status || "PENDING").toUpperCase();
 
@@ -217,10 +266,9 @@ function EmployeeDashboard() {
   const [todayRecord, setTodayRecord] = useState(null);
   const [attendanceHistory, setAttendanceHistory] = useState([]);
   const [rawAssets, setRawAssets] = useState([]);
+  const [leaveRequests, setLeaveRequests] = useState([]);
+  const [rawLeaveSummary, setRawLeaveSummary] = useState(null);
   const [isClockSubmitting, setIsClockSubmitting] = useState(false);
-
-  // Leave endpoints are not on the backend yet
-  const leaveSummary = null;
 
   useEffect(() => {
     let isMounted = true;
@@ -229,28 +277,49 @@ function EmployeeDashboard() {
       getTodayAttendance(),
       getMyAttendanceHistory(),
       getMyAssets(),
+      getMyLeaveRequests(),
+      getMyLeaveSummary(),
     ])
-      .then(([todayResult, historyResult, assetsResult]) => {
-        if (!isMounted) return;
+      .then(
+        ([
+          todayResult,
+          historyResult,
+          assetsResult,
+          leaveReqResult,
+          leaveSummaryResult,
+        ]) => {
+          if (!isMounted) return;
 
-        if (todayResult.status === "fulfilled") {
-          setTodayRecord(unwrapAttendanceRecord(todayResult.value));
-        }
+          if (todayResult.status === "fulfilled") {
+            setTodayRecord(unwrapAttendanceRecord(todayResult.value));
+          }
 
-        if (
-          historyResult.status === "fulfilled" &&
-          Array.isArray(historyResult.value)
-        ) {
-          setAttendanceHistory(historyResult.value);
-        }
+          if (
+            historyResult.status === "fulfilled" &&
+            Array.isArray(historyResult.value)
+          ) {
+            setAttendanceHistory(historyResult.value);
+          }
 
-        if (
-          assetsResult.status === "fulfilled" &&
-          Array.isArray(assetsResult.value)
-        ) {
-          setRawAssets(assetsResult.value);
-        }
-      })
+          if (
+            assetsResult.status === "fulfilled" &&
+            Array.isArray(assetsResult.value)
+          ) {
+            setRawAssets(assetsResult.value);
+          }
+
+          if (
+            leaveReqResult.status === "fulfilled" &&
+            Array.isArray(leaveReqResult.value)
+          ) {
+            setLeaveRequests(leaveReqResult.value);
+          }
+
+          if (leaveSummaryResult.status === "fulfilled") {
+            setRawLeaveSummary(leaveSummaryResult.value);
+          }
+        },
+      )
       .finally(() => {
         if (isMounted) setIsLoading(false);
       });
@@ -268,6 +337,36 @@ function EmployeeDashboard() {
       })),
     [rawAssets],
   );
+
+  const leaveSummary = useMemo(() => {
+    const remainingDays = parseRemainingLeaveDays(rawLeaveSummary);
+
+    const sortedRequests = [...leaveRequests].sort((a, b) => {
+      const tsA = new Date(a.createdAt || a.startDate || 0).getTime() || 0;
+      const tsB = new Date(b.createdAt || b.startDate || 0).getTime() || 0;
+      return tsB - tsA;
+    });
+
+    const latest = sortedRequests[0] || null;
+
+    if (remainingDays === null && !latest) {
+      return null;
+    }
+
+    return {
+      availableDays: remainingDays ?? 0,
+      latestRequest: latest
+        ? {
+            type:
+              latest.leaveType?.name ||
+              latest.leaveTypeName ||
+              latest.leaveType ||
+              "Leave Request",
+            status: latest.status || "PENDING",
+          }
+        : null,
+    };
+  }, [rawLeaveSummary, leaveRequests]);
 
   const recentActivities = useMemo(() => {
     const items = [];
@@ -289,6 +388,22 @@ function EmployeeDashboard() {
       });
     }
 
+    for (const req of leaveRequests) {
+      const eventTs = req.createdAt || req.submittedAt || req.startDate;
+      if (!eventTs) continue;
+      const typeName =
+        req.leaveType?.name || req.leaveTypeName || req.leaveType || "Leave";
+
+      items.push({
+        id: `leave-${req.id || eventTs}`,
+        type: "leave",
+        title: `Leave request submitted (${typeName})`,
+        timestamp: formatActivityDateTime(eventTs),
+        status: req.status || "PENDING",
+        sortTime: new Date(eventTs).getTime() || 0,
+      });
+    }
+
     for (const asset of assignedAssets) {
       const eventTs = asset.assignedAt;
       if (!eventTs) continue;
@@ -303,7 +418,7 @@ function EmployeeDashboard() {
     }
 
     return items.sort((a, b) => b.sortTime - a.sortTime).slice(0, 5);
-  }, [attendanceHistory, assignedAssets]);
+  }, [attendanceHistory, leaveRequests, assignedAssets]);
 
   const clockInTs = getClockInTimestamp(todayRecord);
   const clockOutTs = getClockOutTimestamp(todayRecord);
@@ -368,7 +483,7 @@ function EmployeeDashboard() {
       id: "request-leave",
       label: "Request Leave",
       Icon: Plane,
-      onClick: () => navigate("/employee/leave-management"),
+      onClick: () => navigate("/employee/leave-management/new"),
     },
     {
       id: "view-attendance",
@@ -560,7 +675,8 @@ function EmployeeDashboard() {
                     {leaveSummary ? (
                       <div className="mt-5">
                         <p className="text-[26px] font-bold text-[#0F172A] leading-tight">
-                          {leaveSummary.availableDays} days
+                          {leaveSummary.availableDays}{" "}
+                          {leaveSummary.availableDays === 1 ? "day" : "days"}
                         </p>
                         <p className="mt-0.5 text-[12px] text-[#64748B]">
                           Available

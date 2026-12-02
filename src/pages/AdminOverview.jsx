@@ -8,6 +8,7 @@ import { useAuth } from "../context/auth-context";
 import { getEmployees } from "../services/employeeService";
 import { getAssets } from "../services/assetService";
 import { getAttendanceLogs } from "../services/attendanceService";
+import { getAllLeaveRequests } from "../services/leaveService";
 
 import totalEmployeesIcon from "../assets/icon-total-employees.png";
 import presentTodayIcon from "../assets/icon-present-today.png";
@@ -55,6 +56,18 @@ function formatTime(dateString) {
   }).format(parsed);
 }
 
+function formatShortLeaveDate(dateString) {
+  if (!dateString) return "—";
+  const parsed = new Date(dateString);
+  if (Number.isNaN(parsed.getTime())) return "—";
+
+  const day = String(parsed.getDate()).padStart(2, "0");
+  const month = new Intl.DateTimeFormat("en-US", { month: "short" }).format(
+    parsed,
+  );
+  return `${day} ${month}`;
+}
+
 function getCheckInTimestamp(record) {
   return (
     record?.checkInAt ||
@@ -100,8 +113,10 @@ function AdminOverview() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [totalEmployees, setTotalEmployees] = useState(0);
   const [presentToday, setPresentToday] = useState(0);
+  const [pendingLeaveCount, setPendingLeaveCount] = useState(0);
   const [assignedAssets, setAssignedAssets] = useState(0);
   const [recentAttendance, setRecentAttendance] = useState([]);
+  const [pendingLeaveRequests, setPendingLeaveRequests] = useState([]);
 
   useEffect(() => {
     let isMounted = true;
@@ -110,7 +125,8 @@ function AdminOverview() {
       getEmployees({ page: 1, limit: 100 }),
       getAssets(),
       getAttendanceLogs(),
-    ]).then(([empResult, assetResult, attendanceResult]) => {
+      getAllLeaveRequests(),
+    ]).then(([empResult, assetResult, attendanceResult, leaveResult]) => {
       if (!isMounted) return;
 
       if (empResult.status === "fulfilled" && empResult.value) {
@@ -145,8 +161,7 @@ function AdminOverview() {
         const todayIso = getLocalIsoDate();
 
         const todayCount = list.filter((rec) => {
-          const ts =
-            rec.date || getCheckInTimestamp(rec) || rec.createdAt;
+          const ts = rec.date || getCheckInTimestamp(rec) || rec.createdAt;
           return isSameLocalDay(ts, todayIso);
         }).length;
 
@@ -166,6 +181,28 @@ function AdminOverview() {
 
         setPresentToday(todayCount);
         setRecentAttendance(sorted);
+      }
+
+      if (
+        leaveResult.status === "fulfilled" &&
+        Array.isArray(leaveResult.value)
+      ) {
+        const pending = leaveResult.value.filter(
+          (req) => String(req?.status || "").toUpperCase() === "PENDING",
+        );
+
+        const sortedPending = [...pending]
+          .sort((a, b) => {
+            const tsA =
+              new Date(a.createdAt || a.startDate || 0).getTime() || 0;
+            const tsB =
+              new Date(b.createdAt || b.startDate || 0).getTime() || 0;
+            return tsB - tsA;
+          })
+          .slice(0, 5);
+
+        setPendingLeaveCount(pending.length);
+        setPendingLeaveRequests(sortedPending);
       }
     });
 
@@ -187,7 +224,8 @@ function AdminOverview() {
       item.id === "dashboard" ||
       item.id === "employees" ||
       item.id === "attendance" ||
-      item.id === "assets"
+      item.id === "assets" ||
+      item.id === "leave-management"
     ) {
       navigate(item.path);
     }
@@ -215,11 +253,11 @@ function AdminOverview() {
     {
       id: "pending-leave",
       label: "Pending Leave Request",
-      value: 0,
+      value: pendingLeaveCount,
       iconSrc: pendingLeaveIcon,
       iconAlt: "Pending leave request icon",
       actionLabel: "Review Requests",
-      onAction: null,
+      onAction: () => navigate("/admin/leave-management"),
     },
     {
       id: "assigned-assets",
@@ -436,6 +474,7 @@ function AdminOverview() {
 
                   <button
                     type="button"
+                    onClick={() => navigate("/admin/leave-management")}
                     className="inline-flex items-center gap-1 text-[12px] font-medium text-[#0F766E] hover:text-[#115E59] shrink-0 cursor-pointer focus:outline-none focus-visible:underline"
                   >
                     <span>View All</span>
@@ -443,18 +482,68 @@ function AdminOverview() {
                   </button>
                 </div>
 
-                <div className="flex-1 px-6 py-16 flex flex-col items-center justify-center text-center min-h-[280px]">
-                  <div className="w-12 h-12 rounded-full bg-[#DCE1E7] flex items-center justify-center text-[#1E3247]">
-                    <Plane
-                      className="w-5 h-5"
-                      strokeWidth={1.6}
-                      aria-hidden="true"
-                    />
+                {pendingLeaveRequests.length > 0 ? (
+                  <div className="divide-y divide-[#E2E8F0]">
+                    {pendingLeaveRequests.map((req, index) => {
+                      const empName =
+                        req.employee?.fullName ||
+                        req.employeeName ||
+                        req.user?.fullName ||
+                        "—";
+                      const leaveType =
+                        req.leaveType?.name ||
+                        req.leaveTypeName ||
+                        req.leaveType ||
+                        "Leave";
+
+                      return (
+                        <button
+                          key={req.id || index}
+                          type="button"
+                          onClick={() =>
+                            navigate(`/admin/leave-management/${req.id}`, {
+                              state: { request: req },
+                            })
+                          }
+                          className="w-full px-6 py-3.5 text-left hover:bg-[#F8FAFC] flex items-center justify-between gap-3 cursor-pointer transition-colors"
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div className="w-9 h-9 rounded-full bg-[#DCE1E7] text-[#334155] text-[12px] font-semibold flex items-center justify-center shrink-0">
+                              {getInitials(empName)}
+                            </div>
+                            <div className="min-w-0">
+                              <p className="text-[13px] font-medium text-[#0F172A] truncate">
+                                {empName}
+                              </p>
+                              <p className="text-[11px] text-[#64748B] mt-0.5 truncate">
+                                {leaveType} &bull;{" "}
+                                {formatShortLeaveDate(req.startDate)} –{" "}
+                                {formatShortLeaveDate(req.endDate)}
+                              </p>
+                            </div>
+                          </div>
+
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-[6px] bg-[#FEF3C7] text-[#B45309] text-[11px] font-medium whitespace-nowrap shrink-0">
+                            Pending
+                          </span>
+                        </button>
+                      );
+                    })}
                   </div>
-                  <p className="mt-3.5 text-[14px] font-medium text-[#475569] leading-snug max-w-[210px]">
-                    There are no pending leave requests.
-                  </p>
-                </div>
+                ) : (
+                  <div className="flex-1 px-6 py-16 flex flex-col items-center justify-center text-center min-h-[280px]">
+                    <div className="w-12 h-12 rounded-full bg-[#DCE1E7] flex items-center justify-center text-[#1E3247]">
+                      <Plane
+                        className="w-5 h-5"
+                        strokeWidth={1.6}
+                        aria-hidden="true"
+                      />
+                    </div>
+                    <p className="mt-3.5 text-[14px] font-medium text-[#475569] leading-snug max-w-[210px]">
+                      There are no pending leave requests.
+                    </p>
+                  </div>
+                )}
               </section>
             </div>
           </div>

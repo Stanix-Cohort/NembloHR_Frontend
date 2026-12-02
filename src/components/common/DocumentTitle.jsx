@@ -12,6 +12,8 @@ const ROUTE_TITLES = [
   { path: "/admin/employees/:id/edit", title: "Edit Employee" },
   { path: "/admin/employees", title: "Employee Directory" },
   { path: "/admin/attendance", title: "Attendance Overview" },
+  { path: "/admin/leave-management/:id", title: "Leave Request Details" },
+  { path: "/admin/leave-management", title: "Leave Management" },
   { path: "/admin/assets/new", title: "Add New Asset" },
   { path: "/admin/assets/:id/edit", title: "Edit Asset Details" },
   { path: "/admin/assets/:id/assign", title: "Assign Asset" },
@@ -24,7 +26,9 @@ const ROUTE_TITLES = [
   { path: "/employee/attendance", title: "My Attendance" },
   { path: "/employee/assets/:id/feedback", title: "Give Feedback" },
   { path: "/employee/assets", title: "My Assets" },
-  { path: "/employee/leave-management", title: "Leave Management" },
+  { path: "/employee/leave-management/new", title: "Submit Leave Request" },
+  { path: "/employee/leave-management/:id", title: "Leave Request Details" },
+  { path: "/employee/leave-management", title: "My Leave" },
 ];
 
 function DocumentTitle() {
