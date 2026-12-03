@@ -258,7 +258,7 @@ function ActivityIcon({ type }) {
 
 function EmployeeDashboard() {
   const navigate = useNavigate();
-  const { user, logout } = useAuth();
+  const { user, refreshUser, logout } = useAuth();
 
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
@@ -274,6 +274,7 @@ function EmployeeDashboard() {
     let isMounted = true;
 
     Promise.allSettled([
+      refreshUser(),
       getTodayAttendance(),
       getMyAttendanceHistory(),
       getMyAssets(),
@@ -282,6 +283,7 @@ function EmployeeDashboard() {
     ])
       .then(
         ([
+          ,
           todayResult,
           historyResult,
           assetsResult,
@@ -327,7 +329,7 @@ function EmployeeDashboard() {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [refreshUser]);
 
   const assignedAssets = useMemo(
     () =>

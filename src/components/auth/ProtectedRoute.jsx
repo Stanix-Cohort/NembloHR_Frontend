@@ -2,7 +2,12 @@ import { Navigate, Outlet } from "react-router-dom";
 import { useAuth } from "../../context/auth-context.js";
 
 function ProtectedRoute({ allowedRoles }) {
-  const { user, isAuthenticated, isInitializing } = useAuth();
+  const {
+    user,
+    isAuthenticated,
+    isInitializing,
+    hasSkippedPasswordChange,
+  } = useAuth();
 
   if (isInitializing) {
     return (
@@ -16,7 +21,7 @@ function ProtectedRoute({ allowedRoles }) {
     return <Navigate to="/login" replace />;
   }
 
-  if (user.mustChangePassword) {
+  if (user.mustChangePassword && !hasSkippedPasswordChange) {
     return <Navigate to="/change-password" replace />;
   }
 

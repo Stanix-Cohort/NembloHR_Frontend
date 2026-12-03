@@ -9,9 +9,11 @@ import EmptyState from "../components/dashboard/EmptyState";
 import EmployeeTable from "../components/dashboard/EmployeeTable";
 import DeactivateAccountModal from "../components/dashboard/DeactivateAccountModal";
 import { useAuth } from "../context/auth-context";
+import ResetPasswordModal from "../components/dashboard/ResetPasswordModal";
 import {
   getDepartments,
   getEmployees,
+  resetEmployeePassword,
   updateEmployeeStatus,
 } from "../services/employeeService";
 import { getApiErrorMessage } from "../utils/apiError";
@@ -42,6 +44,10 @@ function AdminDashboard() {
   const [employeeToDeactivate, setEmployeeToDeactivate] = useState(null);
   const [isDeactivating, setIsDeactivating] = useState(false);
   const [deactivateError, setDeactivateError] = useState("");
+  const [employeeToReset, setEmployeeToReset] = useState(null);
+  const [isResettingPassword, setIsResettingPassword] = useState(false);
+  const [resetPasswordError, setResetPasswordError] = useState("");
+  const [resetPasswordResult, setResetPasswordResult] = useState(null);
 
   useEffect(() => {
     let isMounted = true;
@@ -192,6 +198,37 @@ function AdminDashboard() {
     setEmployeeToDeactivate(employee);
   };
 
+  const handleConfirmResetPassword = async (employee) => {
+    if (!employee) return;
+    setResetPasswordError("");
+    setIsResettingPassword(true);
+
+    try {
+      const data = await resetEmployeePassword(employee.id);
+      const credentials = data?.credentials ?? data;
+
+      setResetPasswordResult({
+        employeeName:
+          employee.fullName ||
+          `${employee.firstName || ""} ${employee.lastName || ""}`.trim() ||
+          employee.username,
+        username:
+          credentials?.username ||
+          employee.workEmail ||
+          employee.email ||
+          employee.username,
+        temporaryPassword:
+          credentials?.temporaryPassword || credentials?.password || "",
+      });
+    } catch (err) {
+      setResetPasswordError(
+        getApiErrorMessage(err, "Unable to reset employee password."),
+      );
+    } finally {
+      setIsResettingPassword(false);
+    }
+  };
+
   return (
     <div className="min-h-screen w-full flex bg-[#F8FAFC] overflow-x-hidden">
       <Sidebar
@@ -336,6 +373,11 @@ function AdminDashboard() {
                       state: { employee },
                     })
                   }
+                  onResetPassword={(employee) => {
+                    setResetPasswordError("");
+                    setResetPasswordResult(null);
+                    setEmployeeToReset(employee);
+                  }}
                   onToggleStatus={handleToggleStatus}
                 />
               )}
@@ -356,6 +398,22 @@ function AdminDashboard() {
           }
         }}
         onConfirm={handleConfirmDeactivate}
+      />
+
+      <ResetPasswordModal
+        isOpen={Boolean(employeeToReset)}
+        employee={employeeToReset}
+        isSubmitting={isResettingPassword}
+        error={resetPasswordError}
+        result={resetPasswordResult}
+        onClose={() => {
+          if (!isResettingPassword) {
+            setResetPasswordError("");
+            setResetPasswordResult(null);
+            setEmployeeToReset(null);
+          }
+        }}
+        onConfirm={handleConfirmResetPassword}
       />
     </div>
   );

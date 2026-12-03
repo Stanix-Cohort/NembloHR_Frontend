@@ -31,25 +31,28 @@ function normalizeAuthUser(data) {
   return {
     ...baseUser,
     ...(employee ? { employee } : {}),
-    fullName: baseUser.fullName || employee?.fullName || baseUser.username,
+    fullName:
+      employee?.fullName ||
+      baseUser.fullName ||
+      baseUser.username ||
+      "",
     profilePictureUrl:
-      baseUser.profilePictureUrl ||
-      baseUser.profilePicture ||
       employee?.profilePictureUrl ||
       employee?.profilePicture ||
-      baseUser.avatarUrl ||
       employee?.avatarUrl ||
+      baseUser.profilePictureUrl ||
+      baseUser.profilePicture ||
+      baseUser.avatarUrl ||
       null,
   };
 }
 
 async function fetchEnrichedMeUser() {
   const response = await apiClient.get("/auth/me");
-  const baseUser = normalizeAuthUser(response.data?.data ?? response.data);
+  const rawMe = response.data?.data ?? response.data;
+  const rawBaseUser = rawMe?.user ?? rawMe;
 
-  if (!baseUser || baseUser.mustChangePassword) {
-    return baseUser;
-  }
+  if (!rawBaseUser || typeof rawBaseUser !== "object") return null;
 
   try {
     const profileResponse = await apiClient.get("/employees/me/profile");
@@ -60,21 +63,23 @@ async function fetchEnrichedMeUser() {
 
     if (profileEmployee && typeof profileEmployee === "object") {
       return normalizeAuthUser({
-        user: baseUser,
+        user: rawBaseUser,
         employee: profileEmployee,
       });
     }
   } catch {
-    // Admin accounts without a linked employee record keep /auth/me user data
+    // Admin accounts without an employee record keep /auth/me user data
   }
 
-  return baseUser;
+  return normalizeAuthUser(rawMe);
 }
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [accessToken, setAccessToken] = useState(null);
   const [pendingPassword, setPendingPassword] = useState("");
+  const [hasSkippedPasswordChange, setHasSkippedPasswordChange] =
+    useState(false);
   const [isInitializing, setIsInitializing] = useState(true);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
@@ -94,7 +99,24 @@ export function AuthProvider({ children }) {
     updateAccessToken(null);
     setUser(null);
     setPendingPassword("");
+    setHasSkippedPasswordChange(false);
   }, [updateAccessToken]);
+
+  const refreshUser = useCallback(async () => {
+    try {
+      const enriched = await fetchEnrichedMeUser();
+      if (enriched) {
+        setUser(enriched);
+      }
+      return enriched;
+    } catch {
+      return null;
+    }
+  }, []);
+
+  const skipPasswordChange = useCallback(() => {
+    setHasSkippedPasswordChange(true);
+  }, []);
 
   // Restore an existing session when the application starts.
   useEffect(() => {
@@ -150,18 +172,17 @@ export function AuthProvider({ children }) {
 
       updateAccessToken(token);
 
-      if (authenticatedUser && !authenticatedUser.mustChangePassword) {
-        try {
-          const enrichedUser = await fetchEnrichedMeUser();
-          if (enrichedUser) {
-            authenticatedUser = { ...authenticatedUser, ...enrichedUser };
-          }
-        } catch {
-          // Keep user payload returned by /auth/login
+      try {
+        const enrichedUser = await fetchEnrichedMeUser();
+        if (enrichedUser) {
+          authenticatedUser = enrichedUser;
         }
+      } catch {
+        // Keep user payload returned by /auth/login
       }
 
       setUser(authenticatedUser);
+      setHasSkippedPasswordChange(false);
       setPendingPassword(
         authenticatedUser?.mustChangePassword ? password : "",
       );
@@ -171,7 +192,7 @@ export function AuthProvider({ children }) {
     [updateAccessToken],
   );
 
-  // Update password on first login using the in-memory login password (or fallback input).
+  // Update password using in-memory temporary password (or fallback Current Password input).
   const changePassword = useCallback(
     async ({ currentPassword, newPassword, confirmPassword }) => {
       const resolvedCurrentPassword = currentPassword || pendingPassword;
@@ -183,6 +204,7 @@ export function AuthProvider({ children }) {
       });
 
       setPendingPassword("");
+      setHasSkippedPasswordChange(false);
 
       try {
         const updatedUser = await fetchEnrichedMeUser();
@@ -223,8 +245,11 @@ export function AuthProvider({ children }) {
     isInitializing,
     isLoggingOut,
     hasPendingPassword: Boolean(pendingPassword),
+    hasSkippedPasswordChange,
     login,
     changePassword,
+    skipPasswordChange,
+    refreshUser,
     logout,
   };
 

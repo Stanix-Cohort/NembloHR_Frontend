@@ -24,6 +24,7 @@ import EmployeeLeaveDetails from "./pages/EmployeeLeaveDetails";
 import ChangePassword from "./pages/ChangePassword";
 import Notifications from "./pages/Notifications";
 import Profile from "./pages/Profile";
+import ForgotPassword from "./pages/ForgotPassword";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
 import DocumentTitle from "./components/common/DocumentTitle";
 import ToastProvider from "./components/common/ToastProvider";
@@ -35,6 +36,7 @@ function App() {
       <Routes>
         {/* Public routes */}
         <Route path="/login" element={<AdminLogin />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
 
         {/* Protected Admin routes */}
         <Route element={<ProtectedRoute allowedRoles={["ADMIN"]} />}>

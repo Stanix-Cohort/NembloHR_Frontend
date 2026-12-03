@@ -1,11 +1,11 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import {
   User,
   Lock,
   Eye,
   EyeOff,
   ArrowRight,
-  Check,
   LoaderCircle,
 } from "lucide-react";
 
@@ -18,7 +18,6 @@ function LoginForm({
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [rememberMe, setRememberMe] = useState(false);
   const [fieldErrors, setFieldErrors] = useState({});
 
   const clearFieldError = (field) => {
@@ -52,7 +51,7 @@ function LoginForm({
       return;
     }
 
-    onSubmit({ username: trimmedUsername, password, rememberMe });
+    onSubmit({ username: trimmedUsername, password });
   };
 
   return (
@@ -189,47 +188,19 @@ function LoginForm({
             )}
           </div>
 
-          {/* Remember Me & Need Help */}
-          <div className="mt-6 xl:mt-7 flex items-center justify-between gap-4">
-            <label
-              htmlFor="remember-me"
-              className="inline-flex items-center gap-3 cursor-pointer select-none"
+          {/* Forgot Password */}
+          <div className="mt-5 flex items-center justify-end">
+            <Link
+              to="/forgot-password"
+              state={{ username: username.trim() }}
+              className="text-[15px] xl:text-[16px] font-medium text-[#233B53] hover:underline"
             >
-              <input
-                id="remember-me"
-                name="rememberMe"
-                type="checkbox"
-                checked={rememberMe}
-                onChange={(e) => setRememberMe(e.target.checked)}
-                disabled={isLoading}
-                className="peer sr-only"
-              />
-
-              <span
-                className="w-[26px] h-[26px] rounded-[6px] border border-[#2B3440] bg-white flex items-center justify-center peer-checked:bg-[#233B53] peer-checked:border-[#233B53] peer-focus-visible:ring-2 peer-focus-visible:ring-[#233B53]/30"
-                aria-hidden="true"
-              >
-                {rememberMe && (
-                  <Check className="w-4 h-4 text-white" strokeWidth={2.5} />
-                )}
-              </span>
-
-              <span className="text-[16px] xl:text-[17px] text-[#1E2530]">
-                Remember me
-              </span>
-            </label>
-
-            <a
-              href="#need-help"
-              onClick={(e) => e.preventDefault()}
-              className="text-[16px] xl:text-[17px] text-[#233B53] hover:underline"
-            >
-              Need help?
-            </a>
+              Forgot password?
+            </Link>
           </div>
 
           {/* Sign In Button */}
-          <div className="mt-10 sm:mt-12 xl:mt-14">
+          <div className="mt-8 sm:mt-10 xl:mt-12">
             <button
               type="submit"
               disabled={isLoading}

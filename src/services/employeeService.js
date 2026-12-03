@@ -88,3 +88,10 @@ export async function getMyProfile() {
   const payload = response.data?.data ?? response.data;
   return payload?.employee ?? payload?.profile ?? payload;
 }
+
+export async function resetEmployeePassword(employeeId) {
+  const response = await apiClient.post(
+    `/employees/${employeeId}/reset-password`,
+  );
+  return response.data?.data ?? response.data;
+}

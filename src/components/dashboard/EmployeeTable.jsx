@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   ChevronLeft,
   ChevronRight,
+  KeyRound,
   MoreHorizontal,
   Pencil,
   UserCheck,
@@ -101,6 +102,7 @@ function EmployeeTable({
   pageSize = 7,
   onPageChange,
   onEditEmployee,
+  onResetPassword,
   onToggleStatus,
 }) {
   const [openMenu, setOpenMenu] = useState(null);
@@ -137,7 +139,7 @@ function EmployeeTable({
     }
 
     const rect = event.currentTarget.getBoundingClientRect();
-    const openUpward = window.innerHeight - rect.bottom < 120;
+    const openUpward = window.innerHeight - rect.bottom < 155;
 
     setOpenMenu({
       employee,
@@ -365,6 +367,19 @@ function EmployeeTable({
           >
             <Pencil className="w-4 h-4" strokeWidth={1.75} />
             <span>Edit Employee</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              const target = activeMenuEmployee;
+              setOpenMenu(null);
+              if (onResetPassword) onResetPassword(target);
+            }}
+            className="w-full px-3.5 py-2 text-[13px] text-[#1E293B] hover:bg-[#F8FAFC] flex items-center gap-2.5 cursor-pointer"
+          >
+            <KeyRound className="w-4 h-4" strokeWidth={1.75} />
+            <span>Reset Password</span>
           </button>
 
           <button
