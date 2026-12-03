@@ -4,7 +4,8 @@ import { matchPath, useLocation } from "react-router-dom";
 const ROUTE_TITLES = [
   { path: "/login", title: "Sign In" },
   { path: "/forgot-password", title: "Forgot Password" },
-  { path: "/privacy-policy", title: "Privacy Policy & Terms" },
+  { path: "/privacy-policy", title: "Privacy Policy" },
+  { path: "/terms", title: "Terms of Use" },
   { path: "/change-password", title: "Update Password" },
   { path: "/unauthorized", title: "Unauthorized" },
 

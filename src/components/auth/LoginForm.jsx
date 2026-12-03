@@ -225,7 +225,7 @@ function LoginForm({
 
           <span> &amp; </span>
 
-          <Link to="/privacy-policy#terms-of-use" className="hover:underline">
+          <Link to="/terms" className="hover:underline">
             Terms
           </Link>
         </footer>
