@@ -219,23 +219,15 @@ function LoginForm({
 
         {/* Footer Links */}
         <footer className="mt-10 xl:mt-14 text-center text-[15px] text-[#233B53]">
-          <a
-            href="#privacy-policy"
-            onClick={(e) => e.preventDefault()}
-            className="hover:underline"
-          >
+          <Link to="/privacy-policy" className="hover:underline">
             Privacy Policy
-          </a>
+          </Link>
 
           <span> &amp; </span>
 
-          <a
-            href="#terms-of-service"
-            onClick={(e) => e.preventDefault()}
-            className="hover:underline"
-          >
+          <Link to="/privacy-policy#terms-of-use" className="hover:underline">
             Terms
-          </a>
+          </Link>
         </footer>
       </div>
     </section>
