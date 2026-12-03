@@ -12,13 +12,7 @@ import {
   getAllLeaveRequests,
 } from "../services/leaveService";
 import { getApiErrorMessage } from "../utils/apiError";
-
-function getInitials(name = "") {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "?";
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
-}
+import EmployeeAvatar, { extractProfilePictureUrl } from "../components/common/EmployeeAvatar";
 
 function formatDayMonthYear(dateString) {
   if (!dateString) return "—";
@@ -289,9 +283,12 @@ function LeaveRequestDetails() {
                     <div className="lg:col-span-7">
                       <div className="flex flex-wrap sm:flex-nowrap items-center gap-5 sm:gap-9">
                         <div className="flex items-center gap-3.5 min-w-0">
-                          <div className="w-11 h-11 rounded-full bg-[#DCE1E7] text-[#334155] text-[13px] font-semibold flex items-center justify-center shrink-0">
-                            {getInitials(employeeName)}
-                          </div>
+                          <EmployeeAvatar
+                            src={extractProfilePictureUrl(request)}
+                            name={employeeName}
+                            sizeClass="w-11 h-11"
+                            textClass="text-[13px]"
+                          />
                           <span className="text-[16px] font-medium text-[#0F172A] whitespace-nowrap">
                             {employeeName}
                           </span>

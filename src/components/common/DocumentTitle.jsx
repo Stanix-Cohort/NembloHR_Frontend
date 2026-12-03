@@ -8,6 +8,8 @@ const ROUTE_TITLES = [
 
   // Admin routes (specific static paths before dynamic :id)
   { path: "/admin/dashboard", title: "Admin Dashboard" },
+  { path: "/admin/notifications", title: "Notifications" },
+  { path: "/admin/profile", title: "Profile" },
   { path: "/admin/employees/new", title: "Create Employee" },
   { path: "/admin/employees/:id/edit", title: "Edit Employee" },
   { path: "/admin/employees", title: "Employee Directory" },
@@ -23,6 +25,8 @@ const ROUTE_TITLES = [
 
   // Employee routes
   { path: "/employee/dashboard", title: "Dashboard" },
+  { path: "/employee/profile", title: "Profile" },
+  { path: "/employee/notifications", title: "Notifications" },
   { path: "/employee/attendance", title: "My Attendance" },
   { path: "/employee/assets/:id/feedback", title: "Give Feedback" },
   { path: "/employee/assets", title: "My Assets" },

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
   Box,
@@ -42,24 +43,35 @@ const NAV_ITEMS = [
   },
 ];
 
-function AdminAvatar() {
+function AdminAvatar({ src, name }) {
+  const [hasError, setHasError] = useState(false);
+
   return (
     <div
       className="w-8 h-8 rounded-full bg-[#E5D3C0] flex items-center justify-center shrink-0 overflow-hidden"
-      aria-hidden="true"
+      aria-hidden={!(src && !hasError)}
     >
-      <svg viewBox="0 0 32 32" className="w-full h-full">
-        <rect width="32" height="32" fill="#E8D8C8" />
-        <circle cx="16" cy="12" r="5.5" fill="#C98A63" />
-        <path
-          d="M10.5 11.2c0-3.3 2.4-5.7 5.5-5.7s5.5 2.4 5.5 5.7c-.6-1.4-2.1-2.2-5.5-2.2s-4.9.8-5.5 2.2z"
-          fill="#2B2118"
+      {src && !hasError ? (
+        <img
+          src={src}
+          alt={name || "User avatar"}
+          onError={() => setHasError(true)}
+          className="w-full h-full object-cover"
         />
-        <path
-          d="M6 31c1-5.8 5-8.5 10-8.5s9 2.7 10 8.5H6z"
-          fill="#2B3D52"
-        />
-      </svg>
+      ) : (
+        <svg viewBox="0 0 32 32" className="w-full h-full">
+          <rect width="32" height="32" fill="#E8D8C8" />
+          <circle cx="16" cy="12" r="5.5" fill="#C98A63" />
+          <path
+            d="M10.5 11.2c0-3.3 2.4-5.7 5.5-5.7s5.5 2.4 5.5 5.7c-.6-1.4-2.1-2.2-5.5-2.2s-4.9.8-5.5 2.2z"
+            fill="#2B2118"
+          />
+          <path
+            d="M6 31c1-5.8 5-8.5 10-8.5s9 2.7 10 8.5H6z"
+            fill="#2B3D52"
+          />
+        </svg>
+      )}
     </div>
   );
 }
@@ -82,12 +94,23 @@ function Sidebar({
       : user?.role === "EMPLOYEE"
         ? "Employee"
         : user?.role || "Administrator";
+  const avatarUrl =
+    user?.profilePictureUrl ||
+    user?.employee?.profilePictureUrl ||
+    user?.avatarUrl ||
+    "";
 
   const dashboardPath = user?.mustChangePassword
     ? "/change-password"
     : user?.role === "EMPLOYEE"
       ? "/employee/dashboard"
       : "/admin/dashboard";
+
+  const profilePath = user?.mustChangePassword
+    ? "/change-password"
+    : user?.role === "EMPLOYEE"
+      ? "/employee/profile"
+      : "/admin/profile";
 
   const handleNavClick = (item) => {
     if (onNavigate) {
@@ -198,10 +221,18 @@ function Sidebar({
           })}
         </nav>
 
-        {/* Bottom Profile Card & Logout */}
+      {/* Bottom Profile Card & Logout */}
         <div className="p-4 mt-auto space-y-3">
-          <div className="rounded-[10px] border border-white/15 bg-white/[0.06] px-3.5 py-3 flex items-center gap-3">
-            <AdminAvatar />
+          <Link
+            to={profilePath}
+            onClick={() => onCloseMobile?.()}
+            className="rounded-[10px] border border-white/15 bg-white/[0.06] hover:bg-white/[0.1] transition-colors px-3.5 py-3 flex items-center gap-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+          >
+            <AdminAvatar
+              key={avatarUrl || "default"}
+              src={avatarUrl}
+              name={displayName}
+            />
             <div className="min-w-0">
               <p className="text-[13px] font-medium text-white leading-tight truncate">
                 {displayName}
@@ -210,7 +241,7 @@ function Sidebar({
                 {displayRole}
               </p>
             </div>
-          </div>
+          </Link>
 
           {onLogout && (
             <button

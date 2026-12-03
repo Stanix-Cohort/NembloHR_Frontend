@@ -826,7 +826,7 @@ function EmployeeDashboard() {
 
                       <button
                         type="button"
-                        onClick={() => navigate("/employee/attendance")}
+                        onClick={() => navigate("/employee/notifications")}
                         className="inline-flex items-center gap-1 text-[12px] font-medium text-[#0F766E] hover:text-[#115E59] shrink-0 cursor-pointer focus:outline-none focus-visible:underline"
                       >
                         <span>View All</span>

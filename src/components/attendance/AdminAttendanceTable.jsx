@@ -1,11 +1,5 @@
 import { AlertCircle } from "lucide-react";
-
-function getInitials(name = "") {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "?";
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
-}
+import EmployeeAvatar, { extractProfilePictureUrl } from "../common/EmployeeAvatar";
 
 function formatShortDate(dateString) {
   if (!dateString) return "—";
@@ -108,6 +102,7 @@ function getAttendanceFields(record) {
 
   return {
     employeeName,
+    profilePictureUrl: extractProfilePictureUrl(record),
     departmentName,
     dateLabel,
     clockInLabel,
@@ -166,6 +161,7 @@ function AdminAttendanceTable({
             clockOutLabel,
             hoursLabel,
             isMissingClockOut,
+            profilePictureUrl,
           } = getAttendanceFields(record);
 
           return (
@@ -175,9 +171,7 @@ function AdminAttendanceTable({
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-9 h-9 rounded-full bg-[#DCE1E7] text-[#334155] text-[12px] font-semibold flex items-center justify-center shrink-0">
-                    {getInitials(employeeName)}
-                  </div>
+                  <EmployeeAvatar src={profilePictureUrl} name={employeeName} />
                   <div className="min-w-0">
                     <p className="text-[14px] font-bold text-[#0F172A] truncate">
                       {employeeName}
@@ -258,6 +252,7 @@ function AdminAttendanceTable({
                 clockOutLabel,
                 hoursLabel,
                 isMissingClockOut,
+                profilePictureUrl,
               } = getAttendanceFields(record);
 
               const rowBg = isMissingClockOut
@@ -270,9 +265,7 @@ function AdminAttendanceTable({
                 <tr key={record.id || index} className={rowBg}>
                   <td className="py-3.5 px-4">
                     <div className="flex items-center gap-3">
-                      <div className="w-9 h-9 rounded-full bg-[#DCE1E7] text-[#334155] text-[12px] font-semibold flex items-center justify-center shrink-0">
-                        {getInitials(employeeName)}
-                      </div>
+                      <EmployeeAvatar src={profilePictureUrl} name={employeeName} />
                       <span className="text-[14px] font-medium text-[#0F172A] whitespace-nowrap">
                         {employeeName}
                       </span>

@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, LoaderCircle } from "lucide-react";
 
 const DEFAULT_JOB_TITLES = [
@@ -10,6 +10,8 @@ const DEFAULT_JOB_TITLES = [
   "Financial Analyst",
   "HR Specialist",
 ];
+
+const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/png"];
 
 function splitFullName(employee) {
   if (employee?.firstName || employee?.lastName) {
@@ -59,10 +61,25 @@ function EditEmployeeForm({
 }) {
   const [formData, setFormData] = useState(() => buildInitialState(employee));
   const [errors, setErrors] = useState({});
+  const [photoFile, setPhotoFile] = useState(null);
   const [photoPreview, setPhotoPreview] = useState(
-    () => employee?.avatarUrl || employee?.photoUrl || "",
+    () =>
+      employee?.profilePictureUrl ||
+      employee?.avatarUrl ||
+      employee?.photoUrl ||
+      "",
   );
+
   const fileInputRef = useRef(null);
+  const previewUrlRef = useRef("");
+
+  useEffect(() => {
+    return () => {
+      if (previewUrlRef.current) {
+        URL.revokeObjectURL(previewUrlRef.current);
+      }
+    };
+  }, []);
 
   const jobTitleOptions = useMemo(() => {
     const current = formData.jobTitle?.trim();
@@ -91,8 +108,31 @@ function EditEmployeeForm({
     const file = event.target.files?.[0];
     if (!file) return;
 
+    if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) {
+      setErrors((prev) => ({
+        ...prev,
+        profilePicture: "Please upload a JPG or PNG image.",
+      }));
+      event.target.value = "";
+      return;
+    }
+
+    if (previewUrlRef.current) {
+      URL.revokeObjectURL(previewUrlRef.current);
+    }
+
     const previewUrl = URL.createObjectURL(file);
+    previewUrlRef.current = previewUrl;
+    setPhotoFile(file);
     setPhotoPreview(previewUrl);
+
+    if (errors.profilePicture) {
+      setErrors((prev) => {
+        const next = { ...prev };
+        delete next.profilePicture;
+        return next;
+      });
+    }
   };
 
   const validate = () => {
@@ -115,7 +155,7 @@ function EditEmployeeForm({
     return nextErrors;
   };
 
-const handleSubmit = (event) => {
+  const handleSubmit = (event) => {
     event.preventDefault();
     if (isSubmitting) return;
 
@@ -157,6 +197,10 @@ const handleSubmit = (event) => {
       if (formData.jobTitle.trim()) {
         payload.jobTitle = formData.jobTitle.trim();
       }
+    }
+
+    if (photoFile) {
+      payload.profilePicture = photoFile;
     }
 
     if (onSubmit) {
@@ -210,8 +254,9 @@ const handleSubmit = (event) => {
           <input
             ref={fileInputRef}
             type="file"
-            accept="image/*"
+            accept="image/png,image/jpeg"
             onChange={handlePhotoSelect}
+            disabled={isSubmitting}
             className="hidden"
             aria-label="Upload employee photo"
           />
@@ -224,6 +269,12 @@ const handleSubmit = (event) => {
           >
             Change Photo
           </button>
+
+          {errors.profilePicture && (
+            <p className="mt-1.5 text-[12px] text-[#DC2626] text-center">
+              {errors.profilePicture}
+            </p>
+          )}
         </div>
 
         {/* Right: 2-Column Form Fields */}

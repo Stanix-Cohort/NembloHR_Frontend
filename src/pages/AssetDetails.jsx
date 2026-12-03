@@ -15,6 +15,7 @@ import DashboardHeader from "../layouts/DashboardHeader";
 import { useAuth } from "../context/auth-context";
 import { getAssetById, getAssetFeedback } from "../services/assetService";
 import { getApiErrorMessage } from "../utils/apiError";
+import EmployeeAvatar, { extractProfilePictureUrl } from "../components/common/EmployeeAvatar";
 
 const CONDITION_LABELS = {
   NEW: "New",
@@ -61,13 +62,6 @@ function formatDateTime(dateString) {
   }).format(parsed);
 
   return `${datePart} · ${timePart}`;
-}
-
-function getInitials(name = "") {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "?";
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
 function AssetStatusPill({ status }) {
@@ -482,9 +476,11 @@ function AssetDetails() {
                               >
                                 <div className="flex items-start justify-between gap-3">
                                   <div className="flex items-center gap-3 min-w-0">
-                                    <div className="w-10 h-10 rounded-full bg-[#DCE1E7] text-[#334155] text-[12px] font-semibold flex items-center justify-center shrink-0">
-                                      {getInitials(authorName)}
-                                    </div>
+                                    <EmployeeAvatar
+                                      src={extractProfilePictureUrl(item)}
+                                      name={authorName}
+                                      sizeClass="w-10 h-10"
+                                    />
                                     <div className="min-w-0">
                                       <p className="text-[14px] font-semibold text-[#0F172A] truncate">
                                         {authorName}

@@ -21,6 +21,56 @@ function refreshSession() {
   return refreshPromise;
 }
 
+function normalizeAuthUser(data) {
+  if (!data) return null;
+  const baseUser = data.user ?? data;
+  const employee = data.employee ?? baseUser?.employee ?? null;
+
+  if (!baseUser || typeof baseUser !== "object") return null;
+
+  return {
+    ...baseUser,
+    ...(employee ? { employee } : {}),
+    fullName: baseUser.fullName || employee?.fullName || baseUser.username,
+    profilePictureUrl:
+      baseUser.profilePictureUrl ||
+      baseUser.profilePicture ||
+      employee?.profilePictureUrl ||
+      employee?.profilePicture ||
+      baseUser.avatarUrl ||
+      employee?.avatarUrl ||
+      null,
+  };
+}
+
+async function fetchEnrichedMeUser() {
+  const response = await apiClient.get("/auth/me");
+  const baseUser = normalizeAuthUser(response.data?.data ?? response.data);
+
+  if (!baseUser || baseUser.mustChangePassword) {
+    return baseUser;
+  }
+
+  try {
+    const profileResponse = await apiClient.get("/employees/me/profile");
+    const profilePayload =
+      profileResponse.data?.data ?? profileResponse.data;
+    const profileEmployee =
+      profilePayload?.employee ?? profilePayload?.profile ?? profilePayload;
+
+    if (profileEmployee && typeof profileEmployee === "object") {
+      return normalizeAuthUser({
+        user: baseUser,
+        employee: profileEmployee,
+      });
+    }
+  } catch {
+    // Admin accounts without a linked employee record keep /auth/me user data
+  }
+
+  return baseUser;
+}
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [accessToken, setAccessToken] = useState(null);
@@ -62,8 +112,7 @@ export function AuthProvider({ children }) {
 
         apiClient.defaults.headers.common.Authorization = `Bearer ${token}`;
 
-        const response = await apiClient.get("/auth/me");
-        const currentUser = response.data.data.user;
+        const currentUser = await fetchEnrichedMeUser();
 
         if (isMounted) {
           setAccessToken(token);
@@ -95,10 +144,23 @@ export function AuthProvider({ children }) {
         password,
       });
 
-      const { accessToken: token, user: authenticatedUser } =
-        response.data.data;
+      const data = response.data?.data ?? response.data;
+      const token = data.accessToken;
+      let authenticatedUser = normalizeAuthUser(data);
 
       updateAccessToken(token);
+
+      if (authenticatedUser && !authenticatedUser.mustChangePassword) {
+        try {
+          const enrichedUser = await fetchEnrichedMeUser();
+          if (enrichedUser) {
+            authenticatedUser = { ...authenticatedUser, ...enrichedUser };
+          }
+        } catch {
+          // Keep user payload returned by /auth/login
+        }
+      }
+
       setUser(authenticatedUser);
       setPendingPassword(
         authenticatedUser?.mustChangePassword ? password : "",
@@ -123,8 +185,7 @@ export function AuthProvider({ children }) {
       setPendingPassword("");
 
       try {
-        const response = await apiClient.get("/auth/me");
-        const updatedUser = response.data.data.user;
+        const updatedUser = await fetchEnrichedMeUser();
         setUser(updatedUser);
         return updatedUser;
       } catch {

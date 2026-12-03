@@ -22,6 +22,8 @@ import EmployeeLeave from "./pages/EmployeeLeave";
 import SubmitLeaveRequest from "./pages/SubmitLeaveRequest";
 import EmployeeLeaveDetails from "./pages/EmployeeLeaveDetails";
 import ChangePassword from "./pages/ChangePassword";
+import Notifications from "./pages/Notifications";
+import Profile from "./pages/Profile";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
 import DocumentTitle from "./components/common/DocumentTitle";
 import ToastProvider from "./components/common/ToastProvider";
@@ -38,6 +40,8 @@ function App() {
         <Route element={<ProtectedRoute allowedRoles={["ADMIN"]} />}>
           <Route path="/admin/dashboard" element={<AdminOverview />} />
           <Route path="/admin/employees" element={<AdminDashboard />} />
+          <Route path="/admin/notifications" element={<Notifications />} />
+          <Route path="/admin/profile" element={<Profile />} />
           <Route path="/admin/employees/new" element={<CreateEmployee />} />
           <Route path="/admin/employees/:id/edit" element={<EditEmployee />} />
           <Route path="/admin/attendance" element={<AdminAttendance />} />
@@ -68,6 +72,8 @@ function App() {
         {/* Protected Employee routes */}
         <Route element={<ProtectedRoute allowedRoles={["EMPLOYEE"]} />}>
           <Route path="/employee/dashboard" element={<EmployeeDashboard />} />
+          <Route path="/employee/notifications" element={<Notifications />} />
+          <Route path="/employee/profile" element={<Profile />} />
           <Route path="/employee/attendance" element={<EmployeeAttendance />} />
           <Route path="/employee/assets" element={<EmployeeAssets />} />
           <Route

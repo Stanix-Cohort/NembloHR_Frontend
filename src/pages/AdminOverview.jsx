@@ -9,6 +9,7 @@ import { getEmployees } from "../services/employeeService";
 import { getAssets } from "../services/assetService";
 import { getAttendanceLogs } from "../services/attendanceService";
 import { getAllLeaveRequests } from "../services/leaveService";
+import EmployeeAvatar, { extractProfilePictureUrl } from "../components/common/EmployeeAvatar";
 
 import totalEmployeesIcon from "../assets/icon-total-employees.png";
 import presentTodayIcon from "../assets/icon-present-today.png";
@@ -90,13 +91,6 @@ function getCheckOutTimestamp(record) {
     record?.checkOutTime ||
     null
   );
-}
-
-function getInitials(name = "") {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "?";
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
 function getFirstName(user) {
@@ -463,9 +457,10 @@ function AdminOverview() {
                           }`}
                         >
                           <div className="flex items-center gap-3 min-w-0">
-                            <div className="w-9 h-9 rounded-full bg-[#DCE1E7] text-[#334155] text-[12px] font-semibold flex items-center justify-center shrink-0">
-                              {getInitials(empName)}
-                            </div>
+                            <EmployeeAvatar
+                              src={extractProfilePictureUrl(record)}
+                              name={empName}
+                            />
                             <div className="min-w-0">
                               <p className="text-[13px] font-medium text-[#0F172A] truncate">
                                 {empName}
@@ -568,9 +563,10 @@ function AdminOverview() {
                           className="w-full px-6 py-3.5 text-left hover:bg-[#F8FAFC] flex items-center justify-between gap-3 cursor-pointer transition-colors"
                         >
                           <div className="flex items-center gap-3 min-w-0">
-                            <div className="w-9 h-9 rounded-full bg-[#DCE1E7] text-[#334155] text-[12px] font-semibold flex items-center justify-center shrink-0">
-                              {getInitials(empName)}
-                            </div>
+                            <EmployeeAvatar
+                              src={extractProfilePictureUrl(req)}
+                              name={empName}
+                            />
                             <div className="min-w-0">
                               <p className="text-[13px] font-medium text-[#0F172A] truncate">
                                 {empName}

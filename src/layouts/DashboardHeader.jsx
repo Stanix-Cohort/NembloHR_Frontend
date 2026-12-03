@@ -1,26 +1,39 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { Bell, ChevronRight, LogOut, Menu, Pencil } from "lucide-react";
 import { useAuth } from "../context/auth-context";
+import { getUnreadNotificationCount } from "../services/notificationService";
 
-function HeaderAvatar() {
+function HeaderAvatar({ src, name }) {
+  const [failedSrc, setFailedSrc] = useState("");
+  const showImage = Boolean(src) && failedSrc !== src;
+
   return (
     <div
       className="w-8 h-8 rounded-full bg-[#E5D3C0] flex items-center justify-center shrink-0 overflow-hidden"
-      aria-hidden="true"
+      aria-hidden={!showImage}
     >
-      <svg viewBox="0 0 32 32" className="w-full h-full">
-        <rect width="32" height="32" fill="#E8D8C8" />
-        <circle cx="16" cy="12" r="5.5" fill="#C98A63" />
-        <path
-          d="M10.5 11.2c0-3.3 2.4-5.7 5.5-5.7s5.5 2.4 5.5 5.7c-.6-1.4-2.1-2.2-5.5-2.2s-4.9.8-5.5 2.2z"
-          fill="#2B2118"
+      {showImage ? (
+        <img
+          src={src}
+          alt={name || "User avatar"}
+          onError={() => setFailedSrc(src)}
+          className="w-full h-full object-cover"
         />
-        <path
-          d="M6 31c1-5.8 5-8.5 10-8.5s9 2.7 10 8.5H6z"
-          fill="#2B3D52"
-        />
-      </svg>
+      ) : (
+        <svg viewBox="0 0 32 32" className="w-full h-full">
+          <rect width="32" height="32" fill="#E8D8C8" />
+          <circle cx="16" cy="12" r="5.5" fill="#C98A63" />
+          <path
+            d="M10.5 11.2c0-3.3 2.4-5.7 5.5-5.7s5.5 2.4 5.5 5.7c-.6-1.4-2.1-2.2-5.5-2.2s-4.9.8-5.5 2.2z"
+            fill="#2B2118"
+          />
+          <path
+            d="M6 31c1-5.8 5-8.5 10-8.5s9 2.7 10 8.5H6z"
+            fill="#2B3D52"
+          />
+        </svg>
+      )}
     </div>
   );
 }
@@ -34,9 +47,47 @@ function DashboardHeader({
   onLogout,
 }) {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const { user: authUser, logout } = useAuth();
   const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
   const profileMenuRef = useRef(null);
+
+  useEffect(() => {
+    if (!authUser) return;
+
+    let isMounted = true;
+
+    getUnreadNotificationCount()
+      .then((count) => {
+        if (isMounted) setUnreadCount(count);
+      })
+      .catch(() => {
+        // Keep badge silent if unread-count request fails
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [authUser, pathname]);
+
+  useEffect(() => {
+    const handleNotificationsUpdated = (event) => {
+      if (typeof event.detail?.unreadCount === "number") {
+        setUnreadCount(event.detail.unreadCount);
+      }
+    };
+
+    window.addEventListener(
+      "notifications-updated",
+      handleNotificationsUpdated,
+    );
+    return () =>
+      window.removeEventListener(
+        "notifications-updated",
+        handleNotificationsUpdated,
+      );
+  }, []);
 
   useEffect(() => {
     if (!isProfileOpen) return;
@@ -81,12 +132,24 @@ function DashboardHeader({
       : activeUser?.role === "EMPLOYEE"
         ? "Employee"
         : activeUser?.role || "Administrator";
+  const avatarUrl =
+    activeUser?.profilePictureUrl ||
+    activeUser?.employee?.profilePictureUrl ||
+    activeUser?.avatarUrl ||
+    "";
 
   const handleEditProfile = () => {
     setIsProfileOpen(false);
     if (onEditProfile) {
       onEditProfile();
+      return;
     }
+
+    navigate(
+      activeUser?.role === "EMPLOYEE"
+        ? "/employee/profile"
+        : "/admin/profile",
+    );
   };
 
   const handleLogoutClick = async () => {
@@ -157,10 +220,27 @@ function DashboardHeader({
       <div className="flex items-center gap-4 sm:gap-5 shrink-0">
         <button
           type="button"
-          aria-label="Notifications"
-          className="p-1.5 rounded-[8px] text-[#1E293B] hover:bg-[#F1F5F9] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3247]/30 cursor-pointer"
+          onClick={() =>
+            navigate(
+              activeUser?.role === "EMPLOYEE"
+                ? "/employee/notifications"
+                : "/admin/notifications",
+            )
+          }
+          aria-label={
+            unreadCount > 0
+              ? `Notifications (${unreadCount} unread)`
+              : "Notifications"
+          }
+          className="relative p-1.5 rounded-[8px] text-[#1E293B] hover:bg-[#F1F5F9] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3247]/30 cursor-pointer"
         >
           <Bell className="w-[18px] h-[18px]" strokeWidth={1.75} />
+          {unreadCount > 0 && (
+            <span
+              aria-hidden="true"
+              className="absolute top-1 right-1 w-2 h-2 rounded-full bg-[#DC2626]"
+            />
+          )}
         </button>
 
         <div ref={profileMenuRef} className="relative">
@@ -171,7 +251,8 @@ function DashboardHeader({
             aria-expanded={isProfileOpen}
             className="flex items-center gap-2.5 text-left rounded-[8px] py-1 px-1.5 hover:bg-[#F8FAFC] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3247]/30 cursor-pointer"
           >
-            <HeaderAvatar />
+            <HeaderAvatar src={avatarUrl} name={displayName} />
+
             <div className="hidden sm:block leading-tight">
               <p className="text-[13px] font-medium text-[#0F172A]">
                 {displayName}

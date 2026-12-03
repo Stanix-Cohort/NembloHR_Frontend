@@ -7,13 +7,7 @@ import {
   UserCheck,
   UserX,
 } from "lucide-react";
-
-function getInitials(name = "") {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "?";
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
-}
+import EmployeeAvatar, { extractProfilePictureUrl } from "../common/EmployeeAvatar";
 
 function formatDate(dateString) {
   if (!dateString) return "—";
@@ -87,8 +81,17 @@ function getEmployeeFields(employee) {
     employee.status ??
     (employee.isActive === false ? "inactive" : "active");
   const dateAdded = formatDate(employee.createdAt || employee.startDate);
+  const profilePictureUrl = extractProfilePictureUrl(employee);
 
-  return { name, email, departmentName, jobTitle, status, dateAdded };
+  return {
+    name,
+    email,
+    departmentName,
+    jobTitle,
+    status,
+    dateAdded,
+    profilePictureUrl,
+  };
 }
 
 function EmployeeTable({
@@ -169,8 +172,15 @@ function EmployeeTable({
       {/* Mobile Stacked Card List */}
       <div className="md:hidden bg-white border border-[#E2E8F0] rounded-[12px] divide-y divide-[#E2E8F0] overflow-hidden">
         {visibleEmployees.map((employee) => {
-          const { name, email, departmentName, jobTitle, status, dateAdded } =
-            getEmployeeFields(employee);
+          const {
+            name,
+            email,
+            departmentName,
+            jobTitle,
+            status,
+            dateAdded,
+            profilePictureUrl,
+          } = getEmployeeFields(employee);
           const isMenuOpen = activeMenuEmployee?.id === employee.id;
 
           return (
@@ -178,9 +188,12 @@ function EmployeeTable({
               {/* Top Row: Employee + Actions */}
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-10 h-10 rounded-full bg-[#DCE1E7] text-[#334155] text-[12px] font-semibold flex items-center justify-center shrink-0">
-                    {getInitials(name)}
-                  </div>
+                  <EmployeeAvatar
+                    key={profilePictureUrl || "initials"}
+                    src={profilePictureUrl}
+                    name={name}
+                    sizeClass="w-10 h-10"
+                  />
                   <div className="min-w-0">
                     <p className="text-[15px] font-bold text-[#0F172A] leading-snug truncate">
                       {name}
@@ -270,6 +283,7 @@ function EmployeeTable({
                 jobTitle,
                 status,
                 dateAdded,
+                profilePictureUrl,
               } = getEmployeeFields(employee);
               const isMenuOpen = activeMenuEmployee?.id === employee.id;
 
@@ -280,9 +294,12 @@ function EmployeeTable({
                 >
                   <td className="py-3.5 px-4">
                     <div className="flex items-center gap-3">
-                      <div className="w-9 h-9 rounded-full bg-[#DCE1E7] text-[#334155] text-[12px] font-semibold flex items-center justify-center shrink-0">
-                        {getInitials(name)}
-                      </div>
+                      <EmployeeAvatar
+                        key={profilePictureUrl || "initials"}
+                        src={profilePictureUrl}
+                        name={name}
+                        sizeClass="w-9 h-9"
+                      />
                       <span className="text-[14px] font-medium text-[#0F172A] whitespace-nowrap">
                         {name}
                       </span>
