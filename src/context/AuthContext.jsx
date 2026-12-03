@@ -78,8 +78,6 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [accessToken, setAccessToken] = useState(null);
   const [pendingPassword, setPendingPassword] = useState("");
-  const [hasSkippedPasswordChange, setHasSkippedPasswordChange] =
-    useState(false);
   const [isInitializing, setIsInitializing] = useState(true);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
@@ -99,7 +97,6 @@ export function AuthProvider({ children }) {
     updateAccessToken(null);
     setUser(null);
     setPendingPassword("");
-    setHasSkippedPasswordChange(false);
   }, [updateAccessToken]);
 
   const refreshUser = useCallback(async () => {
@@ -112,10 +109,6 @@ export function AuthProvider({ children }) {
     } catch {
       return null;
     }
-  }, []);
-
-  const skipPasswordChange = useCallback(() => {
-    setHasSkippedPasswordChange(true);
   }, []);
 
   // Restore an existing session when the application starts.
@@ -182,7 +175,6 @@ export function AuthProvider({ children }) {
       }
 
       setUser(authenticatedUser);
-      setHasSkippedPasswordChange(false);
       setPendingPassword(
         authenticatedUser?.mustChangePassword ? password : "",
       );
@@ -204,7 +196,6 @@ export function AuthProvider({ children }) {
       });
 
       setPendingPassword("");
-      setHasSkippedPasswordChange(false);
 
       try {
         const updatedUser = await fetchEnrichedMeUser();
@@ -245,10 +236,8 @@ export function AuthProvider({ children }) {
     isInitializing,
     isLoggingOut,
     hasPendingPassword: Boolean(pendingPassword),
-    hasSkippedPasswordChange,
     login,
     changePassword,
-    skipPasswordChange,
     refreshUser,
     logout,
   };

@@ -19,7 +19,6 @@ function ChangePassword() {
     isInitializing,
     hasPendingPassword,
     changePassword,
-    skipPasswordChange,
   } = useAuth();
 
   const [currentPassword, setCurrentPassword] = useState("");
@@ -48,11 +47,6 @@ function ChangePassword() {
   if (!user?.mustChangePassword) {
     return <Navigate to={getPostResetDestination(user?.role)} replace />;
   }
-
-  const handleSkip = () => {
-    skipPasswordChange();
-    navigate(getPostResetDestination(user?.role), { replace: true });
-  };
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -108,8 +102,8 @@ function ChangePassword() {
             Update Your Password
           </h1>
           <p className="mt-2.5 text-[14px] leading-[1.5] text-[#64748B] max-w-[380px] mx-auto">
-            For security reasons, we recommend updating your temporary password,
-            or you can skip and change it later from your profile.
+            For security reasons, you must update your temporary password before
+            accessing your account.
           </p>
         </div>
 
@@ -272,15 +266,6 @@ function ChangePassword() {
             <span>{isSubmitting ? "Updating..." : "Update Password"}</span>
           </button>
 
-          {/* Skip Button */}
-          <button
-            type="button"
-            onClick={handleSkip}
-            disabled={isSubmitting}
-            className="mt-3 w-full h-[42px] rounded-[8px] border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-[#1E293B] text-[13px] font-medium cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3247]/30 disabled:opacity-60"
-          >
-            Skip for now
-          </button>
         </form>
       </div>
     </main>

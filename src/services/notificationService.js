@@ -24,10 +24,12 @@ export async function getUnreadNotificationCount() {
   );
 }
 
-export async function markNotificationAsRead() {
-  return getUnreadNotificationCount();
+export async function markNotificationAsRead(notificationId) {
+  const response = await apiClient.patch(`/notifications/${notificationId}/read`);
+  return response.data?.data ?? response.data;
 }
 
 export async function markAllNotificationsAsRead() {
-  return getUnreadNotificationCount();
+  const response = await apiClient.patch("/notifications/read-all");
+  return response.data?.data ?? response.data;
 }

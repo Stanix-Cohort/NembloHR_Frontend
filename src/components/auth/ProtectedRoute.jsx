@@ -6,7 +6,6 @@ function ProtectedRoute({ allowedRoles }) {
     user,
     isAuthenticated,
     isInitializing,
-    hasSkippedPasswordChange,
   } = useAuth();
 
   if (isInitializing) {
@@ -21,7 +20,7 @@ function ProtectedRoute({ allowedRoles }) {
     return <Navigate to="/login" replace />;
   }
 
-  if (user.mustChangePassword && !hasSkippedPasswordChange) {
+  if (user.mustChangePassword) {
     return <Navigate to="/change-password" replace />;
   }
 

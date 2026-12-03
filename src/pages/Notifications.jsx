@@ -81,6 +81,13 @@ function isNotificationRead(item) {
   return false;
 }
 
+function getNotificationList(data) {
+  const list = Array.isArray(data)
+    ? data
+    : data?.notifications ?? data?.items ?? data?.records ?? [];
+  return Array.isArray(list) ? list : [];
+}
+
 function getNotificationIcon(item) {
   const combined = [
     item?.type,
@@ -153,11 +160,7 @@ function Notifications() {
         if (!isMounted) return;
 
         if (listResult.status === "fulfilled") {
-          const data = listResult.value;
-          const list = Array.isArray(data)
-            ? data
-            : data?.notifications ?? data?.items ?? data?.records ?? [];
-          setNotifications(Array.isArray(list) ? list : []);
+          setNotifications(getNotificationList(listResult.value));
           setError("");
         } else {
           setError(
@@ -238,12 +241,16 @@ function Notifications() {
 
     try {
       await markAllNotificationsAsRead();
-      setNotifications((prev) =>
-        prev.map((item) => ({ ...item, isRead: true, read: true })),
-      );
-      setServerUnreadCount(0);
+      const [notificationData, unreadCount] = await Promise.all([
+        getNotifications({ status: "all", page: 1, limit: 50 }),
+        getUnreadNotificationCount(),
+      ]);
+      setNotifications(getNotificationList(notificationData));
+      setServerUnreadCount(unreadCount);
       window.dispatchEvent(
-        new CustomEvent("notifications-updated", { detail: { unreadCount: 0 } }),
+        new CustomEvent("notifications-updated", {
+          detail: { unreadCount },
+        }),
       );
       toast.success("All notifications marked as read.");
     } catch (err) {
@@ -255,29 +262,24 @@ function Notifications() {
     }
   };
 
-  const handleNotificationClick = (item) => {
-if (!isNotificationRead(item)) {
-      const nextUnread = Math.max(0, counts.unread - 1);
-      window.dispatchEvent(
-        new CustomEvent("notifications-updated", {
-          detail: { unreadCount: nextUnread },
-        }),
-      );
-
-      markNotificationAsRead(item.id)
-        .then(() => {
-          setNotifications((prev) =>
-            prev.map((n) =>
-              n.id === item.id ? { ...n, isRead: true, read: true } : n,
-            ),
-          );
-          setServerUnreadCount((prev) =>
-            typeof prev === "number" ? Math.max(0, prev - 1) : null,
-          );
-        })
-        .catch(() => {
-          // Continue navigation even if unread refresh fails
-        });
+  const handleNotificationClick = async (item) => {
+    if (!isNotificationRead(item) && item.id) {
+      try {
+        await markNotificationAsRead(item.id);
+        const [notificationData, unreadCount] = await Promise.all([
+          getNotifications({ status: "all", page: 1, limit: 50 }),
+          getUnreadNotificationCount(),
+        ]);
+        setNotifications(getNotificationList(notificationData));
+        setServerUnreadCount(unreadCount);
+        window.dispatchEvent(
+          new CustomEvent("notifications-updated", {
+            detail: { unreadCount },
+          }),
+        );
+      } catch {
+        // Opening a notification must not block navigation if persistence fails.
+      }
     }
 
     const combined = [
