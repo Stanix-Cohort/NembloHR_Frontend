@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import {
   Box,
   CalendarDays,
@@ -86,6 +86,8 @@ function Sidebar({
   mobileOpen = false,
   onCloseMobile,
 }) {
+  const { pathname } = useLocation();
+
   const defaultName = user?.role === "EMPLOYEE" ? "User" : "Admin User";
   const displayName = user?.fullName || user?.username || defaultName;
   const displayRole =
@@ -221,7 +223,7 @@ function Sidebar({
           })}
         </nav>
 
-      {/* Bottom Profile Card & Logout */}
+        {/* Bottom Profile Card, Logout & Legal Links */}
         <div className="p-4 mt-auto space-y-3">
           <Link
             to={profilePath}
@@ -253,6 +255,32 @@ function Sidebar({
               <span>Logout</span>
             </button>
           )}
+
+          <div className="pt-2.5 border-t border-white/10 flex items-center justify-center gap-2 text-[11px] text-[#CBD5E1]">
+            <Link
+              to="/privacy-policy"
+              onClick={() => onCloseMobile?.()}
+              className={`hover:text-white hover:underline ${
+                pathname === "/privacy-policy"
+                  ? "text-white font-semibold underline"
+                  : ""
+              }`}
+            >
+              Privacy Policy
+            </Link>
+            <span aria-hidden="true">&bull;</span>
+            <Link
+              to="/terms"
+              onClick={() => onCloseMobile?.()}
+              className={`hover:text-white hover:underline ${
+                pathname === "/terms"
+                  ? "text-white font-semibold underline"
+                  : ""
+              }`}
+            >
+              Terms of Use
+            </Link>
+          </div>
         </div>
       </aside>
     </>
