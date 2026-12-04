@@ -1,7 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { Bell, Check, ChevronRight, LoaderCircle } from "lucide-react";
+import {
+  Bell,
+  Check,
+  ChevronDown,
+  ChevronRight,
+  LoaderCircle,
+} from "lucide-react";
 
 import Sidebar from "../layouts/Sidebar";
 import DashboardHeader from "../layouts/DashboardHeader";
@@ -19,6 +25,9 @@ import badgeXIcon from "../assets/badge-x.png";
 import totalAssetsIcon from "../assets/icon-total-assets.png";
 import approvedIcon from "../assets/approved.png";
 import newLeaveIcon from "../assets/new-leave.png";
+
+const INITIAL_VISIBLE_COUNT = 7;
+const LOAD_MORE_STEP = 7;
 
 function getLocalDayKey(date) {
   const year = date.getFullYear();
@@ -81,13 +90,6 @@ function isNotificationRead(item) {
   return false;
 }
 
-function getNotificationList(data) {
-  const list = Array.isArray(data)
-    ? data
-    : data?.notifications ?? data?.items ?? data?.records ?? [];
-  return Array.isArray(list) ? list : [];
-}
-
 function getNotificationIcon(item) {
   const combined = [
     item?.type,
@@ -146,6 +148,7 @@ function Notifications() {
   const [isMarkingAll, setIsMarkingAll] = useState(false);
   const [error, setError] = useState("");
   const [activeFilter, setActiveFilter] = useState("all"); // "all" | "read" | "unread"
+  const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE_COUNT);
 
   const isEmployee = user?.role === "EMPLOYEE";
 
@@ -160,7 +163,11 @@ function Notifications() {
         if (!isMounted) return;
 
         if (listResult.status === "fulfilled") {
-          setNotifications(getNotificationList(listResult.value));
+          const data = listResult.value;
+          const list = Array.isArray(data)
+            ? data
+            : data?.notifications ?? data?.items ?? data?.records ?? [];
+          setNotifications(Array.isArray(list) ? list : []);
           setError("");
         } else {
           setError(
@@ -218,10 +225,15 @@ function Notifications() {
     return sorted;
   }, [notifications, activeFilter]);
 
+  const visibleNotifications = useMemo(
+    () => filteredNotifications.slice(0, visibleCount),
+    [filteredNotifications, visibleCount],
+  );
+
   const groupedSections = useMemo(() => {
     const groups = new Map();
 
-    for (const item of filteredNotifications) {
+    for (const item of visibleNotifications) {
       const label = getGroupLabel(item.createdAt || item.updatedAt);
       if (!groups.has(label)) {
         groups.set(label, []);
@@ -233,7 +245,9 @@ function Notifications() {
       label,
       items,
     }));
-  }, [filteredNotifications]);
+  }, [visibleNotifications]);
+
+  const hasMoreToLoad = filteredNotifications.length > visibleCount;
 
   const handleMarkAllAsRead = async () => {
     if (isMarkingAll || counts.unread === 0) return;
@@ -241,16 +255,12 @@ function Notifications() {
 
     try {
       await markAllNotificationsAsRead();
-      const [notificationData, unreadCount] = await Promise.all([
-        getNotifications({ status: "all", page: 1, limit: 50 }),
-        getUnreadNotificationCount(),
-      ]);
-      setNotifications(getNotificationList(notificationData));
-      setServerUnreadCount(unreadCount);
+      setNotifications((prev) =>
+        prev.map((item) => ({ ...item, isRead: true, read: true })),
+      );
+      setServerUnreadCount(0);
       window.dispatchEvent(
-        new CustomEvent("notifications-updated", {
-          detail: { unreadCount },
-        }),
+        new CustomEvent("notifications-updated", { detail: { unreadCount: 0 } }),
       );
       toast.success("All notifications marked as read.");
     } catch (err) {
@@ -262,24 +272,29 @@ function Notifications() {
     }
   };
 
-  const handleNotificationClick = async (item) => {
-    if (!isNotificationRead(item) && item.id) {
-      try {
-        await markNotificationAsRead(item.id);
-        const [notificationData, unreadCount] = await Promise.all([
-          getNotifications({ status: "all", page: 1, limit: 50 }),
-          getUnreadNotificationCount(),
-        ]);
-        setNotifications(getNotificationList(notificationData));
-        setServerUnreadCount(unreadCount);
-        window.dispatchEvent(
-          new CustomEvent("notifications-updated", {
-            detail: { unreadCount },
-          }),
-        );
-      } catch {
-        // Opening a notification must not block navigation if persistence fails.
-      }
+  const handleNotificationClick = (item) => {
+    if (!isNotificationRead(item)) {
+      const nextUnread = Math.max(0, counts.unread - 1);
+      window.dispatchEvent(
+        new CustomEvent("notifications-updated", {
+          detail: { unreadCount: nextUnread },
+        }),
+      );
+
+      markNotificationAsRead(item.id)
+        .then(() => {
+          setNotifications((prev) =>
+            prev.map((n) =>
+              n.id === item.id ? { ...n, isRead: true, read: true } : n,
+            ),
+          );
+          setServerUnreadCount((prev) =>
+            typeof prev === "number" ? Math.max(0, prev - 1) : null,
+          );
+        })
+        .catch(() => {
+          // Continue navigation even if unread refresh fails
+        });
     }
 
     const combined = [
@@ -373,7 +388,10 @@ function Notifications() {
                       type="button"
                       role="tab"
                       aria-selected={isActive}
-                      onClick={() => setActiveFilter(id)}
+                      onClick={() => {
+                        setActiveFilter(id);
+                        setVisibleCount(INITIAL_VISIBLE_COUNT);
+                      }}
                       className={`h-[36px] px-4 rounded-[10px] text-[13px] font-medium inline-flex items-center gap-2 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3247]/30 ${
                         isActive
                           ? "bg-[#1E3247] text-white"
@@ -440,87 +458,104 @@ function Notifications() {
                   </p>
                 </div>
               ) : (
-                <div className="space-y-6">
-                  {groupedSections.map(({ label, items }) => (
-                    <section key={label} aria-label={label}>
-                      <h2 className="text-[16px] font-bold text-[#0F172A] mb-3">
-                        {label}
-                      </h2>
+                <>
+                  <div className="space-y-6">
+                    {groupedSections.map(({ label, items }) => (
+                      <section key={label} aria-label={label}>
+                        <h2 className="text-[16px] font-bold text-[#0F172A] mb-3">
+                          {label}
+                        </h2>
 
-                      <div className="space-y-2.5">
-                        {items.map((item, index) => {
-                          const isRead = isNotificationRead(item);
-                          const { src, alt } = getNotificationIcon(item);
-                          const primaryText =
-                            item.message || item.title || "Notification";
-                          const categoryLabel = getCategoryLabel(item);
-                          const timeLabel = formatTimeOnly(
-                            item.createdAt || item.updatedAt,
-                          );
-                          const rightTime = formatRightDateOrTime(
-                            item.createdAt || item.updatedAt,
-                            label,
-                          );
+                        <div className="space-y-2.5">
+                          {items.map((item, index) => {
+                            const isRead = isNotificationRead(item);
+                            const { src, alt } = getNotificationIcon(item);
+                            const primaryText =
+                              item.message || item.title || "Notification";
+                            const categoryLabel = getCategoryLabel(item);
+                            const timeLabel = formatTimeOnly(
+                              item.createdAt || item.updatedAt,
+                            );
+                            const rightTime = formatRightDateOrTime(
+                              item.createdAt || item.updatedAt,
+                              label,
+                            );
 
-                          return (
-                            <button
-                              key={item.id || index}
-                              type="button"
-                              onClick={() => handleNotificationClick(item)}
-                              className="w-full text-left bg-[#F1F5F9]/80 hover:bg-[#E2E8F0]/60 border border-[#E2E8F0] rounded-[12px] px-4 py-3.5 sm:px-5 sm:py-4 flex items-center justify-between gap-4 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3247]/30"
-                            >
-                              <div className="flex items-center gap-3.5 min-w-0">
-                                <img
-                                  src={src}
-                                  alt={alt}
-                                  className="w-10 h-10 rounded-full object-contain shrink-0 select-none"
-                                />
-
-                                {!isRead && (
-                                  <span
-                                    aria-label="Unread"
-                                    className="w-2 h-2 rounded-full bg-[#1E3247] shrink-0"
+                            return (
+                              <button
+                                key={item.id || index}
+                                type="button"
+                                onClick={() => handleNotificationClick(item)}
+                                className="w-full text-left bg-[#F1F5F9]/80 hover:bg-[#E2E8F0]/60 border border-[#E2E8F0] rounded-[12px] px-4 py-3.5 sm:px-5 sm:py-4 flex items-center justify-between gap-4 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3247]/30"
+                              >
+                                <div className="flex items-center gap-3.5 min-w-0">
+                                  <img
+                                    src={src}
+                                    alt={alt}
+                                    className="w-10 h-10 rounded-full object-contain shrink-0 select-none"
                                   />
-                                )}
 
-                                <div className="min-w-0">
-                                  <p className="text-[14px] font-medium text-[#0F172A] leading-snug truncate">
-                                    {primaryText}
-                                  </p>
-                                  <p className="mt-0.5 text-[12px] text-[#64748B] truncate">
-                                    {categoryLabel} &bull; {timeLabel}
-                                  </p>
+                                  {!isRead && (
+                                    <span
+                                      aria-label="Unread"
+                                      className="w-2 h-2 rounded-full bg-[#1E3247] shrink-0"
+                                    />
+                                  )}
+
+                                  <div className="min-w-0">
+                                    <p className="text-[14px] font-medium text-[#0F172A] leading-snug truncate">
+                                      {primaryText}
+                                    </p>
+                                    <p className="mt-0.5 text-[12px] text-[#64748B] truncate">
+                                      {categoryLabel} &bull; {timeLabel}
+                                    </p>
+                                  </div>
                                 </div>
-                              </div>
 
-                              <div className="flex items-center gap-3 sm:gap-5 shrink-0">
-                                <span className="hidden sm:inline text-[13px] text-[#475569] whitespace-nowrap">
-                                  {rightTime}
-                                </span>
+                                <div className="flex items-center gap-3 sm:gap-5 shrink-0">
+                                  <span className="hidden sm:inline text-[13px] text-[#475569] whitespace-nowrap">
+                                    {rightTime}
+                                  </span>
 
-                                <span
-                                  className={`min-w-[68px] px-4 py-1.5 rounded-[10px] text-[12px] font-medium text-center whitespace-nowrap ${
-                                    isRead
-                                      ? "bg-[#CBD5E1]/70 text-[#475569]"
-                                      : "bg-[#94A3B8]/55 text-[#0F172A]"
-                                  }`}
-                                >
-                                  {isRead ? "Read" : "New"}
-                                </span>
+                                  <span
+                                    className={`min-w-[68px] px-4 py-1.5 rounded-[10px] text-[12px] font-medium text-center whitespace-nowrap ${
+                                      isRead
+                                        ? "bg-[#CBD5E1]/70 text-[#475569]"
+                                        : "bg-[#94A3B8]/55 text-[#0F172A]"
+                                    }`}
+                                  >
+                                    {isRead ? "Read" : "New"}
+                                  </span>
 
-                                <ChevronRight
-                                  className="w-4 h-4 text-[#0F172A] shrink-0"
-                                  strokeWidth={1.75}
-                                  aria-hidden="true"
-                                />
-                              </div>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </section>
-                  ))}
-                </div>
+                                  <ChevronRight
+                                    className="w-4 h-4 text-[#0F172A] shrink-0"
+                                    strokeWidth={1.75}
+                                    aria-hidden="true"
+                                  />
+                                </div>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </section>
+                    ))}
+                  </div>
+
+                  {hasMoreToLoad && (
+                    <div className="mt-6 flex justify-center">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setVisibleCount((prev) => prev + LOAD_MORE_STEP)
+                        }
+                        className="h-[40px] px-6 rounded-[8px] border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-[13px] font-medium text-[#1E3247] inline-flex items-center gap-2 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3247]/30"
+                      >
+                        <span>Load More</span>
+                        <ChevronDown className="w-4 h-4" strokeWidth={1.75} />
+                      </button>
+                    </div>
+                  )}
+                </>
               )}
             </div>
           </div>
