@@ -12,7 +12,9 @@ import {
   getAllLeaveRequests,
 } from "../services/leaveService";
 import { getApiErrorMessage } from "../utils/apiError";
-import EmployeeAvatar, { extractProfilePictureUrl } from "../components/common/EmployeeAvatar";
+import EmployeeAvatar, {
+  extractProfilePictureUrl,
+} from "../components/common/EmployeeAvatar";
 
 function formatDayMonthYear(dateString) {
   if (!dateString) return "—";
@@ -87,6 +89,14 @@ function StatusPill({ status }) {
     return (
       <span className="inline-flex items-center justify-center min-w-[82px] px-3.5 py-1 rounded-[6px] bg-[#FEE2E2] text-[#B91C1C] text-[12px] font-medium whitespace-nowrap">
         Declined
+      </span>
+    );
+  }
+
+  if (normalized === "CANCELLED" || normalized === "CANCELED") {
+    return (
+      <span className="inline-flex items-center justify-center min-w-[82px] px-3.5 py-1 rounded-[6px] bg-[#E2E8F0] text-[#475569] text-[12px] font-medium whitespace-nowrap">
+        Cancelled
       </span>
     );
   }
@@ -205,6 +215,8 @@ function LeaveRequestDetails() {
     "—";
   const normalizedStatus = String(request?.status || "PENDING").toUpperCase();
   const isPending = normalizedStatus === "PENDING";
+  const isCancelled =
+    normalizedStatus === "CANCELLED" || normalizedStatus === "CANCELED";
   const approverName =
     request?.reviewedBy?.fullName ||
     request?.decidedBy?.fullName ||
@@ -410,7 +422,10 @@ function LeaveRequestDetails() {
                           />
                         ) : (
                           <div className="mt-3 rounded-[8px] border border-[#CBD5E1] bg-white px-3.5 py-3 text-[13px] text-[#0F172A] min-h-[90px]">
-                            {request.adminComment || "No comment provided."}
+                            {request.adminComment ||
+                              (isCancelled
+                                ? "This request was cancelled by the employee."
+                                : "No comment provided.")}
                           </div>
                         )}
                       </div>

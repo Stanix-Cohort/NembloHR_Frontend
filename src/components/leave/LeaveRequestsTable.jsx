@@ -48,6 +48,14 @@ function LeaveRequestStatusBadge({ status }) {
     );
   }
 
+  if (normalized === "CANCELLED" || normalized === "CANCELED") {
+    return (
+      <span className="inline-flex items-center justify-center min-w-[78px] px-3 py-1 rounded-[6px] bg-[#E2E8F0] text-[#475569] text-[12px] font-medium whitespace-nowrap">
+        Cancelled
+      </span>
+    );
+  }
+
   return (
     <span className="inline-flex items-center justify-center min-w-[78px] px-3 py-1 rounded-[6px] bg-[#FEF3C7] text-[#B45309] text-[12px] font-medium whitespace-nowrap">
       Pending

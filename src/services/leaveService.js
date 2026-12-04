@@ -9,6 +9,16 @@ export async function getLeaveTypes(params = {}) {
   return payload?.leaveTypes ?? payload?.types ?? payload?.items ?? [];
 }
 
+export async function createLeaveType({ name, entitlementDays, description }) {
+  const response = await apiClient.post("/leave/types", {
+    name,
+    entitlementDays,
+    ...(description ? { description } : {}),
+  });
+
+  return response.data?.data ?? response.data;
+}
+
 export async function getAllLeaveRequests(params = {}) {
   const response = await apiClient.get("/leave/requests", { params });
   const payload = response.data?.data ?? response.data;
@@ -89,12 +99,7 @@ export async function getMyLeaveById(requestId) {
   return response.data?.data ?? response.data;
 }
 
-export async function createLeaveType({ name, entitlementDays, description }) {
-  const response = await apiClient.post("/leave/types", {
-    name,
-    entitlementDays,
-    ...(description ? { description } : {}),
-  });
-
+export async function cancelLeaveRequest(requestId) {
+  const response = await apiClient.patch(`/leave/my/${requestId}/cancel`);
   return response.data?.data ?? response.data;
 }

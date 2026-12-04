@@ -123,10 +123,12 @@ function AdminLeaveManagement() {
     const query = searchQuery.trim().toLowerCase();
 
     const filtered = requests.filter((req) => {
-      if (
-        statusFilter &&
-        String(req.status || "").toUpperCase() !== statusFilter
-      ) {
+      const reqStatus = String(req.status || "").toUpperCase();
+      if (statusFilter === "CANCELLED") {
+        if (reqStatus !== "CANCELLED" && reqStatus !== "CANCELED") {
+          return false;
+        }
+      } else if (statusFilter && reqStatus !== statusFilter) {
         return false;
       }
 
@@ -426,6 +428,7 @@ function AdminLeaveManagement() {
                   <option value="PENDING">Pending</option>
                   <option value="APPROVED">Approved</option>
                   <option value="DECLINED">Declined</option>
+                  <option value="CANCELLED">Cancelled</option>
                 </select>
                 <ChevronDown
                   className="w-4 h-4 text-[#0F172A] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"

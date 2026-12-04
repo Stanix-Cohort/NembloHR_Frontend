@@ -68,6 +68,14 @@ function StatusPill({ status }) {
     );
   }
 
+  if (normalized === "CANCELLED" || normalized === "CANCELED") {
+    return (
+      <span className="inline-flex items-center justify-center min-w-[82px] px-3.5 py-1 rounded-[6px] bg-[#E2E8F0] text-[#475569] text-[12px] font-medium whitespace-nowrap">
+        Cancelled
+      </span>
+    );
+  }
+
   return (
     <span className="inline-flex items-center justify-center min-w-[82px] px-3.5 py-1 rounded-[6px] bg-[#FEF3C7] text-[#B45309] text-[12px] font-medium whitespace-nowrap">
       Pending
@@ -283,6 +291,19 @@ function EmployeeLeaveDetails() {
                         Your leave request was declined.
                         {approverName ? ` Reviewed by ${approverName}.` : ""}
                       </span>
+                    </div>
+                  ) : normalizedStatus === "CANCELLED" ||
+                    normalizedStatus === "CANCELED" ? (
+                    <div
+                      role="status"
+                      className="mt-7 rounded-[10px] border border-[#CBD5E1] bg-[#F8FAFC] px-5 py-4 flex items-center gap-3.5 text-[13px] text-[#475569]"
+                    >
+                      <Info
+                        className="w-6 h-6 text-[#64748B] shrink-0"
+                        strokeWidth={1.8}
+                        aria-hidden="true"
+                      />
+                      <span>This leave request has been cancelled.</span>
                     </div>
                   ) : (
                     <div

@@ -6,9 +6,11 @@ import { ChevronDown, LoaderCircle, Plane, RotateCw } from "lucide-react";
 import Sidebar from "../layouts/Sidebar";
 import DashboardHeader from "../layouts/DashboardHeader";
 import EmployeeLeaveTable from "../components/leave/EmployeeLeaveTable";
+import CancelLeaveModal from "../components/leave/CancelLeaveModal";
 import { EMPLOYEE_NAV_ITEMS } from "../constants/employeeNav";
 import { useAuth } from "../context/auth-context";
 import {
+  cancelLeaveRequest,
   getAvailableLeaveTypes,
   getMyLeaveRequests,
   getMyLeaveSummary,
@@ -88,6 +90,10 @@ function EmployeeLeave() {
   const [leaveTypeFilter, setLeaveTypeFilter] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
 
+  const [requestToCancel, setRequestToCancel] = useState(null);
+  const [isCancelling, setIsCancelling] = useState(false);
+  const [cancelError, setCancelError] = useState("");
+
   useEffect(() => {
     let isMounted = true;
 
@@ -146,10 +152,12 @@ function EmployeeLeave() {
 
   const filteredRequests = useMemo(() => {
     const filtered = requests.filter((req) => {
-      if (
-        statusFilter &&
-        String(req.status || "").toUpperCase() !== statusFilter
-      ) {
+      const reqStatus = String(req.status || "").toUpperCase();
+      if (statusFilter === "CANCELLED") {
+        if (reqStatus !== "CANCELLED" && reqStatus !== "CANCELED") {
+          return false;
+        }
+      } else if (statusFilter && reqStatus !== statusFilter) {
         return false;
       }
 
@@ -187,8 +195,49 @@ function EmployeeLeave() {
     });
   };
 
-  const handleCancelRequest = () => {
-    toast.info("Cancel request endpoint is not available yet.");
+  const handleCancelRequest = (request) => {
+    setCancelError("");
+    setRequestToCancel(request);
+  };
+
+  const handleConfirmCancel = async (request) => {
+    if (!request || isCancelling) return;
+    setCancelError("");
+    setIsCancelling(true);
+
+    try {
+      await cancelLeaveRequest(request.id);
+      setRequestToCancel(null);
+      toast.success("Leave request cancelled successfully.");
+
+      const [reqResult, summaryResult] = await Promise.allSettled([
+        getMyLeaveRequests(),
+        getMyLeaveSummary(),
+      ]);
+
+      if (
+        reqResult.status === "fulfilled" &&
+        Array.isArray(reqResult.value)
+      ) {
+        setRequests(reqResult.value);
+      } else {
+        setRequests((prev) =>
+          prev.map((item) =>
+            item.id === request.id ? { ...item, status: "CANCELLED" } : item,
+          ),
+        );
+      }
+
+      if (summaryResult.status === "fulfilled") {
+        setSummary(summaryResult.value);
+      }
+    } catch (err) {
+      setCancelError(
+        getApiErrorMessage(err, "Unable to cancel leave request."),
+      );
+    } finally {
+      setIsCancelling(false);
+    }
   };
 
   const handleLogout = async () => {
@@ -325,6 +374,7 @@ function EmployeeLeave() {
                         <option value="PENDING">Pending</option>
                         <option value="APPROVED">Approved</option>
                         <option value="DECLINED">Declined</option>
+                        <option value="CANCELLED">Cancelled</option>
                       </select>
                       <ChevronDown
                         className="w-4 h-4 text-[#0F172A] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"
@@ -426,6 +476,20 @@ function EmployeeLeave() {
           </div>
         </main>
       </div>
+
+      <CancelLeaveModal
+        isOpen={Boolean(requestToCancel)}
+        request={requestToCancel}
+        isSubmitting={isCancelling}
+        error={cancelError}
+        onClose={() => {
+          if (!isCancelling) {
+            setCancelError("");
+            setRequestToCancel(null);
+          }
+        }}
+        onConfirm={handleConfirmCancel}
+      />
     </div>
   );
 }
